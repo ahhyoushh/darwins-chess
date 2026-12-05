@@ -6,6 +6,7 @@ ENGINE_SRC = $(CORE_SRC) uci.c main.c
 PERFT_SRC = $(CORE_SRC) perft.c test_perft.c
 SEARCH_TEST_SRC = $(CORE_SRC) test_search.c
 BENCH_SRC = $(CORE_SRC) bench.c
+GA_SRC = $(CORE_SRC) ga.c
 
 .PHONY: all clean
 
@@ -23,5 +24,8 @@ search: $(SEARCH_TEST_SRC)
 bench: $(BENCH_SRC)
 	$(CC) $(CFLAGS) $^ -o $@
 
+ga: $(GA_SRC)
+	$(CC) $(CFLAGS) $^ -o $@ -pthread -lm
+
 clean:
-	rm -f chess perft search bench
+	rm -f chess perft search bench ga

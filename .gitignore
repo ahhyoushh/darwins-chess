@@ -3,7 +3,11 @@ chess
 perft
 search
 bench
+ga
 *.exe
+
+# Python cache
+__pycache__/
 
 # Object files
 *.o

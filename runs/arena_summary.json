@@ -1,0 +1,349 @@
+{
+  "brain_swap": [
+    {
+      "label": "World A (d1) vs World B (d3)  @ depth 1",
+      "score_pct": 0.5312,
+      "pts": 34.0,
+      "games": 64,
+      "decisive_rate": 0.344,
+      "avg_plies": 107.3,
+      "detail": "34.0/64, dec 34%",
+      "color": "#EA580C"
+    },
+    {
+      "label": "World B (d3) vs World A (d1)  @ depth 3",
+      "score_pct": 0.5703,
+      "pts": 36.5,
+      "games": 64,
+      "decisive_rate": 0.422,
+      "avg_plies": 108.2,
+      "detail": "36.5/64, dec 42%",
+      "color": "#1D4ED8"
+    },
+    {
+      "label": "World A (d1) vs Textbook      @ depth 1",
+      "score_pct": 0.2734,
+      "pts": 17.5,
+      "games": 64,
+      "decisive_rate": 0.578,
+      "avg_plies": 85.5,
+      "detail": "17.5/64, dec 58%",
+      "color": "#F97316"
+    },
+    {
+      "label": "World B (d3) vs Textbook      @ depth 1",
+      "score_pct": 0.3828,
+      "pts": 24.5,
+      "games": 64,
+      "decisive_rate": 0.391,
+      "avg_plies": 101.4,
+      "detail": "24.5/64, dec 39%",
+      "color": "#60A5FA"
+    },
+    {
+      "label": "World A (d1) vs Textbook      @ depth 3",
+      "score_pct": 0.25,
+      "pts": 16.0,
+      "games": 64,
+      "decisive_rate": 0.75,
+      "avg_plies": 94.8,
+      "detail": "16.0/64, dec 75%",
+      "color": "#FB923C"
+    },
+    {
+      "label": "World B (d3) vs Textbook      @ depth 3",
+      "score_pct": 0.2656,
+      "pts": 17.0,
+      "games": 64,
+      "decisive_rate": 0.594,
+      "avg_plies": 103.3,
+      "detail": "17.0/64, dec 59%",
+      "color": "#2563EB"
+    }
+  ],
+  "stockfish": [
+    {
+      "label": "Gen 0 (Blank)",
+      "our_go": "depth 3",
+      "skill0_pct": 0.0859,
+      "skill0_wdl": [
+        1,
+        9,
+        54
+      ],
+      "elo1320_pct": 0.0469,
+      "elo1320_wdl": [
+        0,
+        6,
+        58
+      ]
+    },
+    {
+      "label": "World A (1-ply)",
+      "our_go": "depth 3",
+      "skill0_pct": 0.6875,
+      "skill0_wdl": [
+        33,
+        22,
+        9
+      ],
+      "elo1320_pct": 0.7344,
+      "elo1320_wdl": [
+        41,
+        12,
+        11
+      ]
+    },
+    {
+      "label": "World B (3-ply)",
+      "our_go": "depth 3",
+      "skill0_pct": 0.6719,
+      "skill0_wdl": [
+        38,
+        10,
+        16
+      ],
+      "elo1320_pct": 0.7969,
+      "elo1320_wdl": [
+        47,
+        8,
+        9
+      ]
+    },
+    {
+      "label": "Textbook (eval.c)",
+      "our_go": "depth 3",
+      "skill0_pct": 0.9219,
+      "skill0_wdl": [
+        56,
+        6,
+        2
+      ],
+      "elo1320_pct": 0.9219,
+      "elo1320_wdl": [
+        58,
+        2,
+        4
+      ]
+    }
+  ],
+  "world_a_native_d1_vs_sf": {
+    "skill0_pct": 0.2188,
+    "skill0_wdl": [
+      8,
+      12,
+      44
+    ],
+    "elo1320_pct": 0.2422,
+    "elo1320_wdl": [
+      12,
+      7,
+      45
+    ]
+  },
+  "elo_gauntlet": {
+    "Gen 0 (Blank)": {
+      "our_go": "depth 3",
+      "elo_mle": 796.7,
+      "ci95": 201.4,
+      "rungs": [
+        {
+          "sf_elo": 1320,
+          "wdl": [
+            0,
+            6,
+            58
+          ],
+          "games": 64,
+          "score": 3.0,
+          "pct": 0.0469
+        }
+      ]
+    },
+    "World A (1-ply)": {
+      "our_go": "depth 3",
+      "elo_mle": 1513.6,
+      "ci95": 50.4,
+      "rungs": [
+        {
+          "sf_elo": 1320,
+          "wdl": [
+            41,
+            12,
+            11
+          ],
+          "games": 64,
+          "score": 47.0,
+          "pct": 0.7344
+        },
+        {
+          "sf_elo": 1500,
+          "wdl": [
+            24,
+            15,
+            25
+          ],
+          "games": 64,
+          "score": 31.5,
+          "pct": 0.4922,
+          "avg_plies": 101.0
+        },
+        {
+          "sf_elo": 1700,
+          "wdl": [
+            9,
+            9,
+            46
+          ],
+          "games": 64,
+          "score": 13.5,
+          "pct": 0.2109,
+          "avg_plies": 95.9
+        },
+        {
+          "sf_elo": 1900,
+          "wdl": [
+            6,
+            12,
+            46
+          ],
+          "games": 64,
+          "score": 12.0,
+          "pct": 0.1875,
+          "avg_plies": 106.1
+        }
+      ]
+    },
+    "World B (3-ply)": {
+      "our_go": "depth 3",
+      "elo_mle": 1540.1,
+      "ci95": 50.1,
+      "rungs": [
+        {
+          "sf_elo": 1320,
+          "wdl": [
+            47,
+            8,
+            9
+          ],
+          "games": 64,
+          "score": 51.0,
+          "pct": 0.7969
+        },
+        {
+          "sf_elo": 1500,
+          "wdl": [
+            23,
+            13,
+            28
+          ],
+          "games": 64,
+          "score": 29.5,
+          "pct": 0.4609,
+          "avg_plies": 100.0
+        },
+        {
+          "sf_elo": 1700,
+          "wdl": [
+            11,
+            20,
+            33
+          ],
+          "games": 64,
+          "score": 21.0,
+          "pct": 0.3281,
+          "avg_plies": 104.0
+        },
+        {
+          "sf_elo": 1900,
+          "wdl": [
+            3,
+            13,
+            48
+          ],
+          "games": 64,
+          "score": 9.5,
+          "pct": 0.1484,
+          "avg_plies": 102.7
+        }
+      ]
+    },
+    "Textbook (eval.c)": {
+      "our_go": "depth 3",
+      "elo_mle": 1713.3,
+      "ci95": 50.9,
+      "rungs": [
+        {
+          "sf_elo": 1320,
+          "wdl": [
+            58,
+            2,
+            4
+          ],
+          "games": 64,
+          "score": 59.0,
+          "pct": 0.9219
+        },
+        {
+          "sf_elo": 1500,
+          "wdl": [
+            38,
+            11,
+            15
+          ],
+          "games": 64,
+          "score": 43.5,
+          "pct": 0.6797,
+          "avg_plies": 82.0
+        },
+        {
+          "sf_elo": 1700,
+          "wdl": [
+            25,
+            8,
+            31
+          ],
+          "games": 64,
+          "score": 29.0,
+          "pct": 0.4531,
+          "avg_plies": 89.8
+        },
+        {
+          "sf_elo": 1900,
+          "wdl": [
+            17,
+            17,
+            30
+          ],
+          "games": 64,
+          "score": 25.5,
+          "pct": 0.3984,
+          "avg_plies": 95.1
+        }
+      ]
+    }
+  },
+  "depth1_vs_sf1320": {
+    "World A (d1)": {
+      "wdl": [
+        12,
+        7,
+        45
+      ],
+      "pct": 0.2422,
+      "elo_1pt": 1121.8,
+      "ci95": 99.3
+    },
+    "Textbook (d1)": {
+      "wdl": [
+        28,
+        10,
+        26
+      ],
+      "pct": 0.5156,
+      "elo_1pt": 1330.9,
+      "ci95": 85.2,
+      "avg_plies": 83.7
+    }
+  }
+}

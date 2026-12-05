@@ -8,31 +8,35 @@
 #include <stdint.h>
 #include <sys/types.h>
 #include <stdlib.h>
+#include <string.h>
 #include <time.h>
 
 #define INF 1000000000
+#define MAX_Q_DEPTH 10
 
-static int quiescence(Board* b, int alpha, int beta, int ply);
+static int quiescence(SearchCtx* ctx, Board* b, int alpha, int beta, int ply, int qply);
 static void prioritize_move(MoveList* moves, Move preferred);
 
-static uint64_t nodes_searched = 0;
-
-static uint64_t rep_stack[MAX_GAME_HISTORY + MAX_SEARCH_DEPTH + 2];
-static int      game_history_len = 0;
-
 /*
- * Time management / stop-polling state. search.c doesn't know it's
+ * Time management / stop-polling interval. search.c doesn't know it's
  * talking UCI -- it just checks a deadline and calls back into whatever
  * poll function the caller handed it, every POLL_NODE_INTERVAL nodes.
  */
 #define POLL_NODE_INTERVAL 2048
 
-static bool           search_aborted   = false;
-static bool           has_deadline     = false;
-static int64_t        time_limit_ms    = 0;
-static struct timespec search_start;
-static search_poll_fn active_poll      = NULL;
-static uint64_t       next_poll_node   = 0;
+static SearchCtx default_ctx = {0};
+
+static SearchCtx* get_default_ctx(void) {
+    default_ctx.genome = eval_get_genome();
+    default_ctx.tt = tt_default_table();
+    return &default_ctx;
+}
+
+void search_ctx_init(SearchCtx* ctx, TTTable* tt, const Genome* genome) {
+    memset(ctx, 0, sizeof(*ctx));
+    ctx->tt = tt;
+    ctx->genome = genome ? genome : &EVAL_DEFAULT_GENOME;
+}
 
 static double elapsed_ms_since(struct timespec start) {
     struct timespec now;
@@ -42,33 +46,38 @@ static double elapsed_ms_since(struct timespec start) {
            (double)(now.tv_nsec - start.tv_nsec) / 1000000.0;
 }
 
-static void check_time_and_poll(void) {
-    if (search_aborted)
+static void check_time_and_poll(SearchCtx* ctx) {
+    if (ctx->search_aborted)
         return;
 
-    if (nodes_searched < next_poll_node)
+    if (!ctx->has_deadline && !ctx->active_poll)
         return;
 
-    next_poll_node = nodes_searched + POLL_NODE_INTERVAL;
+    if (ctx->nodes_searched < ctx->next_poll_node)
+        return;
 
-    if (has_deadline && elapsed_ms_since(search_start) >= (double)time_limit_ms) {
-        search_aborted = true;
+    ctx->next_poll_node = ctx->nodes_searched + POLL_NODE_INTERVAL;
+
+    if (ctx->has_deadline &&
+        elapsed_ms_since(ctx->search_start) >= (double)ctx->time_limit_ms) {
+        ctx->search_aborted = true;
         return;
     }
 
-    if (active_poll) {
-        SearchPollResult r = active_poll();
+    if (ctx->active_poll) {
+        SearchPollResult r = ctx->active_poll();
 
         if (r == SEARCH_POLL_STOP || r == SEARCH_POLL_QUIT)
-            search_aborted = true;
+            ctx->search_aborted = true;
     }
 }
 
-static int evaluate_for_side_to_move(const Board* b) {
-    int score = evaluate(b);
+static int evaluate_for_side_to_move(const SearchCtx* ctx, const Board* b) {
+    const Genome* g = ctx->genome ? ctx->genome : &EVAL_DEFAULT_GENOME;
+    int score = evaluate_with_genome(b, g);
 
     if (b->side_to_move == BLACK)
-	score = -score;
+        score = -score;
 
     return score;
 }
@@ -94,7 +103,6 @@ static int move_score(const Board* b, Move m) {
     return score;
 }
 
-
 static int score_to_tt(int score, int ply) {
     if (score >= MATE_THRESHOLD)
         return score + ply;
@@ -111,7 +119,7 @@ static int score_from_tt(int score, int ply) {
     return score;
 }
 
-static bool is_repetition(const Board* b, int base, int ply) {
+static bool is_repetition(const SearchCtx* ctx, const Board* b, int base, int ply) {
     int cur = base + ply;
     int min_idx = cur - b->halfmove_clock;
     if (min_idx < 0)
@@ -119,7 +127,7 @@ static bool is_repetition(const Board* b, int base, int ply) {
 
     int game_hits = 0;
     for (int i = cur - 2; i >= min_idx; i -= 2) {
-        if (rep_stack[i] == b->hash) {
+        if (ctx->rep_stack[i] == b->hash) {
             if (i >= base)
                 return true;
             game_hits++;
@@ -159,25 +167,25 @@ static void order_moves(const Board* b, MoveList* moves) {
     }
 }
 
-static int negamax_node(Board* b, int depth, int alpha, int beta, int ply, int base) {
+static int negamax_node(SearchCtx* ctx, Board* b, int depth, int alpha, int beta, int ply, int base) {
 
-    nodes_searched++;
+    ctx->nodes_searched++;
 
-    check_time_and_poll();
+    check_time_and_poll(ctx);
 
-    if (search_aborted)
+    if (ctx->search_aborted)
         return 0;
 
     if (ply >= MAX_SEARCH_DEPTH)
-        return evaluate_for_side_to_move(b);
+        return evaluate_for_side_to_move(ctx, b);
 
-    if (ply > 0 && is_repetition(b, base, ply))
+    if (ply > 0 && is_repetition(ctx, b, base, ply))
         return 0;
 
     bool has_tt_move = false;
     Move tt_move = (Move){0};
 
-    TTEntry* tte = tt_probe(b->hash);
+    TTEntry* tte = ctx->tt ? tt_table_probe(ctx->tt, b->hash) : NULL;
     if (tte) {
         if (tte->has_move) {
             tt_move = tte->best_move;
@@ -201,7 +209,7 @@ static int negamax_node(Board* b, int depth, int alpha, int beta, int ply, int b
     }
 
     if (depth <= 0)
-        return quiescence(b, alpha, beta, ply);
+        return quiescence(ctx, b, alpha, beta, ply, 0);
 
     MoveList moves;
     generate_legal_moves(b, &moves);
@@ -231,13 +239,13 @@ static int negamax_node(Board* b, int depth, int alpha, int beta, int ply, int b
         Undo u;
 
         board_make_move(b, m, &u);
-        rep_stack[base + ply + 1] = b->hash;
+        ctx->rep_stack[base + ply + 1] = b->hash;
 
-        int score = -negamax_node(b, depth - 1, -beta, -alpha, ply + 1, base); // oou shi recursion
+        int score = -negamax_node(ctx, b, depth - 1, -beta, -alpha, ply + 1, base); // oou shi recursion
 
         board_unmake_move(b, m, &u);
 
-        if (search_aborted)
+        if (ctx->search_aborted)
             return 0; // partial result, ancestor discards it anyway
 
         if (score > best_score) {
@@ -251,21 +259,25 @@ static int negamax_node(Board* b, int depth, int alpha, int beta, int ply, int b
             break;
     }
 
-    TTFlag flag;
-    if (best_score <= alpha_start)
-        flag = TT_UPPERBOUND;
-    else if (best_score >= beta)
-        flag = TT_LOWERBOUND;
-    else
-        flag = TT_EXACT;
+    if (ctx->tt) {
+        TTFlag flag;
+        if (best_score <= alpha_start)
+            flag = TT_UPPERBOUND;
+        else if (best_score >= beta)
+            flag = TT_LOWERBOUND;
+        else
+            flag = TT_EXACT;
 
-    tt_store(b->hash, depth, score_to_tt(best_score, ply), flag, best_move, true);
+        tt_table_store(ctx->tt, b->hash, depth, score_to_tt(best_score, ply), flag, best_move, true);
+    }
+
     return best_score;
 }
 
 int negamax(Board* b, int depth, int alpha, int beta) {
-    rep_stack[0] = b->hash;
-    return negamax_node(b, depth, alpha, beta, 0, 0);
+    SearchCtx* ctx = get_default_ctx();
+    ctx->rep_stack[0] = b->hash;
+    return negamax_node(ctx, b, depth, alpha, beta, 0, 0);
 }
 
 static bool same_move(Move a, Move b) {
@@ -295,7 +307,10 @@ static void prioritize_move(MoveList* moves, Move preferred) {
  * from -- the TT has no verification key, just the 64-bit hash, so a
  * collision could otherwise hand back a garbage move here.
  */
-static int collect_pv(const Board* b, Move* pv, int max_len) {
+static int collect_pv(const SearchCtx* ctx, const Board* b, Move* pv, int max_len) {
+    if (!ctx->tt)
+        return 0;
+
     Board scratch = *b;
     uint64_t seen[MAX_SEARCH_DEPTH];
     int len = 0;
@@ -310,7 +325,7 @@ static int collect_pv(const Board* b, Move* pv, int max_len) {
         }
         seen[len] = scratch.hash;
 
-        TTEntry* tte = tt_probe(scratch.hash);
+        TTEntry* tte = tt_table_probe(ctx->tt, scratch.hash);
 
         if (!tte || !tte->has_move)
             break;
@@ -339,6 +354,7 @@ static int collect_pv(const Board* b, Move* pv, int max_len) {
 }
 
 static Move search_at_depth(
+    SearchCtx* ctx,
     Board* b,
     int depth,
     Move preferred_move,
@@ -365,14 +381,14 @@ static Move search_at_depth(
     if (has_preferred_move)
         prioritize_move(&moves, preferred_move);
 
-    TTEntry* tte = tt_probe(b->hash);
+    TTEntry* tte = ctx->tt ? tt_table_probe(ctx->tt, b->hash) : NULL;
     if (tte && tte->has_move)
         prioritize_move(&moves, tte->best_move);
 
     Move best_move = moves.moves[0];
 
-    int base = game_history_len;
-    rep_stack[base] = b->hash;
+    int base = ctx->game_history_len;
+    ctx->rep_stack[base] = b->hash;
 
     int alpha = -INF;
     int beta = INF;
@@ -382,13 +398,13 @@ static Move search_at_depth(
         Undo u;
 
         board_make_move(b, m, &u);
-        rep_stack[base + 1] = b->hash;
+        ctx->rep_stack[base + 1] = b->hash;
 
-        int score = -negamax_node(b, depth - 1, -beta, -alpha, 1, base);
+        int score = -negamax_node(ctx, b, depth - 1, -beta, -alpha, 1, base);
 
         board_unmake_move(b, m, &u);
 
-        if (search_aborted) {
+        if (ctx->search_aborted) {
             *out_aborted = true;
             break;
         }
@@ -399,8 +415,8 @@ static Move search_at_depth(
         }
     }
 
-    if (!*out_aborted)
-        tt_store(b->hash, depth, score_to_tt(alpha, 0), TT_EXACT, best_move, true);
+    if (!*out_aborted && ctx->tt)
+        tt_table_store(ctx->tt, b->hash, depth, score_to_tt(alpha, 0), TT_EXACT, best_move, true);
 
     if (out_score)
         *out_score = alpha;
@@ -408,31 +424,44 @@ static Move search_at_depth(
     return best_move;
 }
 
-
-Move search_best_move(Board* b, int max_depth) { 
+Move search_ctx_best_move(SearchCtx* ctx, Board* b, int max_depth, int* out_score) {
     Move best_move = (Move){0};
     bool has_best_move = false;
+    int score = 0;
 
-    /*
-     * Reset time/poll state in case search_best_move_timed left it
-     * aborted from a previous call -- this entry point never sets a
-     * deadline of its own.
-     */
-    search_aborted = false;
-    has_deadline = false;
-    active_poll = NULL;
-    next_poll_node = POLL_NODE_INTERVAL;
+    if (max_depth < 1)
+        max_depth = 1;
+    if (max_depth > MAX_SEARCH_DEPTH)
+        max_depth = MAX_SEARCH_DEPTH;
 
-    for(int depth = 1; depth <= max_depth; depth++) {
-        int score;
-        bool aborted;
+    ctx->search_aborted = false;
+    ctx->has_deadline = false;
+    ctx->active_poll = NULL;
+    ctx->next_poll_node = POLL_NODE_INTERVAL;
 
-        best_move = search_at_depth(b, depth, best_move, has_best_move, &score, &aborted);
+    for (int depth = 1; depth <= max_depth; depth++) {
+        bool aborted = false;
 
+        best_move = search_at_depth(ctx, b, depth, best_move, has_best_move, &score, &aborted);
         has_best_move = true;
     }
 
+    if (out_score)
+        *out_score = score;
+
     return best_move;
+}
+
+int search_ctx_quiesce(SearchCtx* ctx, Board* b, int alpha, int beta) {
+    ctx->search_aborted = false;
+    ctx->has_deadline = false;
+    ctx->active_poll = NULL;
+    return quiescence(ctx, b, alpha, beta, 0, 0);
+}
+
+Move search_best_move(Board* b, int max_depth) {
+    SearchCtx* ctx = get_default_ctx();
+    return search_ctx_best_move(ctx, b, max_depth, NULL);
 }
 
 Move search_best_move_timed(
@@ -441,16 +470,17 @@ Move search_best_move_timed(
     search_info_fn on_info,
     search_poll_fn poll
 ) {
+    SearchCtx* ctx = get_default_ctx();
     Move best_move = (Move){0};
     bool has_best_move = false;
 
-    search_aborted = false;
-    active_poll = poll;
-    next_poll_node = POLL_NODE_INTERVAL;
+    ctx->search_aborted = false;
+    ctx->active_poll = poll;
+    ctx->next_poll_node = POLL_NODE_INTERVAL;
 
-    has_deadline = limits.has_time_limit;
-    time_limit_ms = limits.time_limit_ms;
-    clock_gettime(CLOCK_MONOTONIC, &search_start);
+    ctx->has_deadline = limits.has_time_limit;
+    ctx->time_limit_ms = limits.time_limit_ms;
+    clock_gettime(CLOCK_MONOTONIC, &ctx->search_start);
 
     int max_depth = limits.max_depth;
 
@@ -464,7 +494,7 @@ Move search_best_move_timed(
         bool depth_aborted = false;
 
         Move depth_move = search_at_depth(
-            b, depth, best_move, has_best_move, &score, &depth_aborted
+            ctx, b, depth, best_move, has_best_move, &score, &depth_aborted
         );
 
         if (depth_aborted) {
@@ -487,19 +517,19 @@ Move search_best_move_timed(
 
         if (on_info) {
             Move pv[MAX_SEARCH_DEPTH];
-            int pv_len = collect_pv(b, pv, depth);
+            int pv_len = collect_pv(ctx, b, pv, depth);
 
             if (pv_len == 0) {
                 pv[0] = best_move;
                 pv_len = 1;
             }
 
-            uint64_t time_ms = (uint64_t)elapsed_ms_since(search_start);
+            uint64_t time_ms = (uint64_t)elapsed_ms_since(ctx->search_start);
 
-            on_info(depth, score, nodes_searched, time_ms, pv, pv_len);
+            on_info(depth, score, ctx->nodes_searched, time_ms, pv, pv_len);
         }
 
-        if (search_aborted)
+        if (ctx->search_aborted)
             break;
 
         /*
@@ -508,8 +538,8 @@ Move search_best_move_timed(
          * if more than half the budget is already gone, don't start a
          * depth we probably can't finish.
          */
-        if (has_deadline &&
-            elapsed_ms_since(search_start) > (double)time_limit_ms * 0.5) {
+        if (ctx->has_deadline &&
+            elapsed_ms_since(ctx->search_start) > (double)ctx->time_limit_ms * 0.5) {
             break;
         }
     }
@@ -518,20 +548,16 @@ Move search_best_move_timed(
 }
 
 void search_reset_nodes(void) {
-    nodes_searched = 0;
+    get_default_ctx()->nodes_searched = 0;
 }
 
 uint64_t search_get_nodes(void) {
-    return nodes_searched;
+    return get_default_ctx()->nodes_searched;
 }
 
-void search_clear_history(void) {
-    game_history_len = 0;
-}
-
-void search_set_history(const uint64_t* hashes, int count) {
+void search_ctx_set_history(SearchCtx* ctx, const uint64_t* hashes, int count) {
     if (!hashes || count <= 0) {
-        game_history_len = 0;
+        ctx->game_history_len = 0;
         return;
     }
 
@@ -541,22 +567,29 @@ void search_set_history(const uint64_t* hashes, int count) {
     }
 
     for (int i = 0; i < count; i++)
-        rep_stack[i] = hashes[i];
+        ctx->rep_stack[i] = hashes[i];
 
-    game_history_len = count;
+    ctx->game_history_len = count;
 }
 
+void search_clear_history(void) {
+    get_default_ctx()->game_history_len = 0;
+}
 
-static int quiescence(Board* b, int alpha, int beta, int ply) {
-    nodes_searched++;
+void search_set_history(const uint64_t* hashes, int count) {
+    search_ctx_set_history(get_default_ctx(), hashes, count);
+}
 
-    check_time_and_poll();
+static int quiescence(SearchCtx* ctx, Board* b, int alpha, int beta, int ply, int qply) {
+    ctx->nodes_searched++;
 
-    if (search_aborted)
+    check_time_and_poll(ctx);
+
+    if (ctx->search_aborted)
         return 0;
 
-    if (ply >= MAX_SEARCH_DEPTH)
-        return evaluate_for_side_to_move(b);
+    if (ply >= MAX_SEARCH_DEPTH || qply >= MAX_Q_DEPTH)
+        return evaluate_for_side_to_move(ctx, b);
 
     bool in_check = is_in_check(b, b->side_to_move);
 
@@ -574,10 +607,10 @@ static int quiescence(Board* b, int alpha, int beta, int ply) {
             Undo u;
 
             board_make_move(b, m, &u);
-            int score = -quiescence(b, -beta, -alpha, ply + 1);
+            int score = -quiescence(ctx, b, -beta, -alpha, ply + 1, qply + 1);
             board_unmake_move(b, m, &u);
 
-            if (search_aborted)
+            if (ctx->search_aborted)
                 return 0;
 
             if (score >= beta) return beta;
@@ -589,7 +622,7 @@ static int quiescence(Board* b, int alpha, int beta, int ply) {
     if (b->halfmove_clock >= 100)
         return 0;
 
-    int stand_pat = evaluate_for_side_to_move(b);
+    int stand_pat = evaluate_for_side_to_move(ctx, b);
 
     if (stand_pat >= beta) return beta;
     if (stand_pat > alpha) alpha = stand_pat;
@@ -617,10 +650,10 @@ static int quiescence(Board* b, int alpha, int beta, int ply) {
             continue;
         }
 
-        int score = -quiescence(b, -beta, -alpha, ply + 1);
+        int score = -quiescence(ctx, b, -beta, -alpha, ply + 1, qply + 1);
         board_unmake_move(b, m, &u);
 
-        if (search_aborted)
+        if (ctx->search_aborted)
             return 0;
 
         if (score >= beta) return beta;
@@ -628,4 +661,3 @@ static int quiescence(Board* b, int alpha, int beta, int ply) {
     }
     return alpha;
 }
-

@@ -2,9 +2,12 @@
 #define SEARCH_H
 
 #include "board.h"
+#include "eval.h"
+#include "tt.h"
 
 #include <stdint.h>
 #include <stdbool.h>
+#include <time.h>
 
 #define MAX_SEARCH_DEPTH 64
 #define MATE_SCORE       1000000
@@ -38,6 +41,27 @@ typedef struct {
     int64_t time_limit_ms;
     int     max_depth;   /* always set; search_best_move_timed clamps it */
 } SearchLimits;
+
+typedef struct {
+    uint64_t        nodes_searched;
+    uint64_t        rep_stack[MAX_GAME_HISTORY + MAX_SEARCH_DEPTH + 2];
+    int             game_history_len;
+
+    bool            search_aborted;
+    bool            has_deadline;
+    int64_t         time_limit_ms;
+    struct timespec search_start;
+    search_poll_fn  active_poll;
+    uint64_t        next_poll_node;
+
+    const Genome*   genome;
+    TTTable*        tt;
+} SearchCtx;
+
+void search_ctx_init(SearchCtx* ctx, TTTable* tt, const Genome* genome);
+void search_ctx_set_history(SearchCtx* ctx, const uint64_t* hashes, int count);
+Move search_ctx_best_move(SearchCtx* ctx, Board* b, int max_depth, int* out_score);
+int  search_ctx_quiesce(SearchCtx* ctx, Board* b, int alpha, int beta);
 
 int negamax(Board* b, int depth, int alpha, int beta);
 
