@@ -1,0 +1,1192 @@
+{
+  "per_run": {
+    "d1_s42": {
+      "depth": 1,
+      "seed": 42,
+      "wall_sec": 74.5,
+      "best_mat": {
+        "pawn": 100,
+        "knight": 275,
+        "bishop": 255,
+        "rook": 330,
+        "queen": 582
+      },
+      "elite_N": 269.5,
+      "elite_B": 279.8,
+      "elite_R": 322.6,
+      "elite_Q": 610.0,
+      "elite_R_over_B": 1.1529664045746963,
+      "best_R_over_B": 1.2941176470588236,
+      "knight_c4": -0.5,
+      "knight_c16": 28.625,
+      "knight_rim": -5.285714285714286,
+      "knight_r_txt": 0.38402101459531907,
+      "pawn_c4": -4.0,
+      "pst_mean_sd": 21.351980835499603
+    },
+    "d1_s43": {
+      "depth": 1,
+      "seed": 43,
+      "wall_sec": 69.7,
+      "best_mat": {
+        "pawn": 100,
+        "knight": 246,
+        "bishop": 284,
+        "rook": 311,
+        "queen": 610
+      },
+      "elite_N": 216.6,
+      "elite_B": 273.9,
+      "elite_R": 311.5,
+      "elite_Q": 596.6,
+      "elite_R_over_B": 1.1372763782402338,
+      "best_R_over_B": 1.0950704225352113,
+      "knight_c4": -16.0,
+      "knight_c16": -15.75,
+      "knight_rim": -4.071428571428571,
+      "knight_r_txt": -0.08248139916201547,
+      "pawn_c4": 1.0,
+      "pst_mean_sd": 21.20125472001153
+    },
+    "d1_s44": {
+      "depth": 1,
+      "seed": 44,
+      "wall_sec": 81.7,
+      "best_mat": {
+        "pawn": 100,
+        "knight": 209,
+        "bishop": 300,
+        "rook": 240,
+        "queen": 500
+      },
+      "elite_N": 217.8,
+      "elite_B": 279.2,
+      "elite_R": 286.0,
+      "elite_Q": 528.9,
+      "elite_R_over_B": 1.024355300859599,
+      "best_R_over_B": 0.8,
+      "knight_c4": 8.0,
+      "knight_c16": 1.625,
+      "knight_rim": -7.0,
+      "knight_r_txt": 0.2198303904507264,
+      "pawn_c4": 24.5,
+      "pst_mean_sd": 20.40857885371936
+    },
+    "d2_s42": {
+      "depth": 2,
+      "seed": 42,
+      "wall_sec": 244.6,
+      "best_mat": {
+        "pawn": 100,
+        "knight": 229,
+        "bishop": 332,
+        "rook": 384,
+        "queen": 872
+      },
+      "elite_N": 243.5,
+      "elite_B": 331.6,
+      "elite_R": 407.6,
+      "elite_Q": 836.1,
+      "elite_R_over_B": 1.2291917973462003,
+      "best_R_over_B": 1.1566265060240963,
+      "knight_c4": -7.5,
+      "knight_c16": -1.5,
+      "knight_rim": -15.142857142857142,
+      "knight_r_txt": 0.3015268110514406,
+      "pawn_c4": -1.0,
+      "pst_mean_sd": 19.214554403399394
+    },
+    "d2_s43": {
+      "depth": 2,
+      "seed": 43,
+      "wall_sec": 247.9,
+      "best_mat": {
+        "pawn": 100,
+        "knight": 229,
+        "bishop": 296,
+        "rook": 454,
+        "queen": 613
+      },
+      "elite_N": 229.0,
+      "elite_B": 288.6,
+      "elite_R": 421.9,
+      "elite_Q": 607.1,
+      "elite_R_over_B": 1.4618849618849616,
+      "best_R_over_B": 1.5337837837837838,
+      "knight_c4": 19.0,
+      "knight_c16": 13.25,
+      "knight_rim": 7.357142857142857,
+      "knight_r_txt": 0.06020498510957504,
+      "pawn_c4": 6.5,
+      "pst_mean_sd": 19.523541703206984
+    },
+    "d2_s44": {
+      "depth": 2,
+      "seed": 44,
+      "wall_sec": 222.7,
+      "best_mat": {
+        "pawn": 100,
+        "knight": 262,
+        "bishop": 280,
+        "rook": 451,
+        "queen": 788
+      },
+      "elite_N": 283.0,
+      "elite_B": 296.8,
+      "elite_R": 437.5,
+      "elite_Q": 795.1,
+      "elite_R_over_B": 1.474056603773585,
+      "best_R_over_B": 1.6107142857142858,
+      "knight_c4": 32.0,
+      "knight_c16": 19.375,
+      "knight_rim": -7.428571428571429,
+      "knight_r_txt": 0.43584479225988,
+      "pawn_c4": -5.0,
+      "pst_mean_sd": 19.780384039106732
+    },
+    "d3_s42": {
+      "depth": 3,
+      "seed": 42,
+      "wall_sec": 1128.7,
+      "best_mat": {
+        "pawn": 100,
+        "knight": 233,
+        "bishop": 231,
+        "rook": 386,
+        "queen": 883
+      },
+      "elite_N": 232.8,
+      "elite_B": 262.2,
+      "elite_R": 387.5,
+      "elite_Q": 872.6,
+      "elite_R_over_B": 1.4778794813119756,
+      "best_R_over_B": 1.670995670995671,
+      "knight_c4": 8.5,
+      "knight_c16": 11.625,
+      "knight_rim": -9.357142857142858,
+      "knight_r_txt": 0.5156983965412799,
+      "pawn_c4": 10.0,
+      "pst_mean_sd": 19.28758426756772
+    },
+    "d3_s43": {
+      "depth": 3,
+      "seed": 43,
+      "wall_sec": 1310.6,
+      "best_mat": {
+        "pawn": 100,
+        "knight": 283,
+        "bishop": 277,
+        "rook": 464,
+        "queen": 800
+      },
+      "elite_N": 256.5,
+      "elite_B": 275.5,
+      "elite_R": 450.6,
+      "elite_Q": 794.2,
+      "elite_R_over_B": 1.6355716878402904,
+      "best_R_over_B": 1.6750902527075813,
+      "knight_c4": 38.0,
+      "knight_c16": 13.0,
+      "knight_rim": -3.0714285714285716,
+      "knight_r_txt": 0.39226746778344984,
+      "pawn_c4": 2.0,
+      "pst_mean_sd": 21.583689104673322
+    },
+    "d3_s44": {
+      "depth": 3,
+      "seed": 44,
+      "wall_sec": 1326.3,
+      "best_mat": {
+        "pawn": 100,
+        "knight": 247,
+        "bishop": 284,
+        "rook": 419,
+        "queen": 694
+      },
+      "elite_N": 226.4,
+      "elite_B": 280.1,
+      "elite_R": 392.5,
+      "elite_Q": 662.8,
+      "elite_R_over_B": 1.4012852552659762,
+      "best_R_over_B": 1.4753521126760563,
+      "knight_c4": 4.5,
+      "knight_c16": 4.875,
+      "knight_rim": -14.142857142857142,
+      "knight_r_txt": 0.4039194407035968,
+      "pawn_c4": -14.0,
+      "pst_mean_sd": 18.224805841622324
+    }
+  },
+  "by_depth": {
+    "1": {
+      "elite_N": {
+        "mean": 234.63,
+        "sd": 30.2
+      },
+      "elite_B": {
+        "mean": 277.63,
+        "sd": 3.25
+      },
+      "elite_R": {
+        "mean": 306.7,
+        "sd": 18.77
+      },
+      "elite_Q": {
+        "mean": 578.5,
+        "sd": 43.47
+      },
+      "elite_R_over_B": {
+        "mean": 1.1,
+        "sd": 0.07
+      },
+      "knight_c4": {
+        "mean": -2.83,
+        "sd": 12.17
+      },
+      "knight_c16": {
+        "mean": 4.83,
+        "sd": 22.36
+      },
+      "knight_rim": {
+        "mean": -5.45,
+        "sd": 1.47
+      },
+      "knight_r_txt": {
+        "mean": 0.17,
+        "sd": 0.24
+      },
+      "pst_mean_sd": {
+        "mean": 20.99,
+        "sd": 0.51
+      },
+      "wall_sec": {
+        "mean": 75.3,
+        "sd": 6.04
+      }
+    },
+    "2": {
+      "elite_N": {
+        "mean": 251.83,
+        "sd": 27.95
+      },
+      "elite_B": {
+        "mean": 305.67,
+        "sd": 22.83
+      },
+      "elite_R": {
+        "mean": 422.33,
+        "sd": 14.95
+      },
+      "elite_Q": {
+        "mean": 746.1,
+        "sd": 122.11
+      },
+      "elite_R_over_B": {
+        "mean": 1.39,
+        "sd": 0.14
+      },
+      "knight_c4": {
+        "mean": 14.5,
+        "sd": 20.13
+      },
+      "knight_c16": {
+        "mean": 10.38,
+        "sd": 10.73
+      },
+      "knight_rim": {
+        "mean": -5.07,
+        "sd": 11.43
+      },
+      "knight_r_txt": {
+        "mean": 0.27,
+        "sd": 0.19
+      },
+      "pst_mean_sd": {
+        "mean": 19.51,
+        "sd": 0.28
+      },
+      "wall_sec": {
+        "mean": 238.4,
+        "sd": 13.7
+      }
+    },
+    "3": {
+      "elite_N": {
+        "mean": 238.57,
+        "sd": 15.86
+      },
+      "elite_B": {
+        "mean": 272.6,
+        "sd": 9.3
+      },
+      "elite_R": {
+        "mean": 410.2,
+        "sd": 35.08
+      },
+      "elite_Q": {
+        "mean": 776.53,
+        "sd": 106.01
+      },
+      "elite_R_over_B": {
+        "mean": 1.5,
+        "sd": 0.12
+      },
+      "knight_c4": {
+        "mean": 17.0,
+        "sd": 18.3
+      },
+      "knight_c16": {
+        "mean": 9.83,
+        "sd": 4.35
+      },
+      "knight_rim": {
+        "mean": -8.86,
+        "sd": 5.55
+      },
+      "knight_r_txt": {
+        "mean": 0.44,
+        "sd": 0.07
+      },
+      "pst_mean_sd": {
+        "mean": 19.7,
+        "sd": 1.72
+      },
+      "wall_sec": {
+        "mean": 1255.2,
+        "sd": 109.83
+      }
+    }
+  },
+  "pairwise_swap": {
+    "d1_vs_d2_at_d1": {
+      "da": 1,
+      "db": 2,
+      "play_depth": 1,
+      "seed_pcts": [
+        60.94,
+        52.34,
+        50.78
+      ],
+      "mean_pct": 54.69,
+      "sd_pct": 5.47,
+      "pts": 105.0,
+      "games": 192
+    },
+    "d1_vs_d3_at_d1": {
+      "da": 1,
+      "db": 3,
+      "play_depth": 1,
+      "seed_pcts": [
+        42.19,
+        39.84,
+        52.34
+      ],
+      "mean_pct": 44.79,
+      "sd_pct": 6.64,
+      "pts": 86.0,
+      "games": 192
+    },
+    "d2_vs_d3_at_d1": {
+      "da": 2,
+      "db": 3,
+      "play_depth": 1,
+      "seed_pcts": [
+        44.53,
+        46.88,
+        50.0
+      ],
+      "mean_pct": 47.14,
+      "sd_pct": 2.74,
+      "pts": 90.5,
+      "games": 192
+    },
+    "d1_vs_d2_at_d2": {
+      "da": 1,
+      "db": 2,
+      "play_depth": 2,
+      "seed_pcts": [
+        32.81,
+        36.72,
+        35.16
+      ],
+      "mean_pct": 34.9,
+      "sd_pct": 1.97,
+      "pts": 67.0,
+      "games": 192
+    },
+    "d1_vs_d3_at_d2": {
+      "da": 1,
+      "db": 3,
+      "play_depth": 2,
+      "seed_pcts": [
+        42.97,
+        31.25,
+        39.84
+      ],
+      "mean_pct": 38.02,
+      "sd_pct": 6.07,
+      "pts": 73.0,
+      "games": 192
+    },
+    "d2_vs_d3_at_d2": {
+      "da": 2,
+      "db": 3,
+      "play_depth": 2,
+      "seed_pcts": [
+        57.81,
+        45.31,
+        46.88
+      ],
+      "mean_pct": 50.0,
+      "sd_pct": 6.81,
+      "pts": 96.0,
+      "games": 192
+    },
+    "d1_vs_d2_at_d3": {
+      "da": 1,
+      "db": 2,
+      "play_depth": 3,
+      "seed_pcts": [
+        40.62,
+        42.97,
+        42.19
+      ],
+      "mean_pct": 41.93,
+      "sd_pct": 1.2,
+      "pts": 80.5,
+      "games": 192
+    },
+    "d1_vs_d3_at_d3": {
+      "da": 1,
+      "db": 3,
+      "play_depth": 3,
+      "seed_pcts": [
+        40.62,
+        35.94,
+        41.41
+      ],
+      "mean_pct": 39.32,
+      "sd_pct": 2.96,
+      "pts": 75.5,
+      "games": 192
+    },
+    "d2_vs_d3_at_d3": {
+      "da": 2,
+      "db": 3,
+      "play_depth": 3,
+      "seed_pcts": [
+        55.47,
+        37.5,
+        35.94
+      ],
+      "mean_pct": 42.97,
+      "sd_pct": 10.85,
+      "pts": 82.5,
+      "games": 192
+    }
+  },
+  "vs_evalc": {
+    "d1_vs_evalc_at_d1": {
+      "da": 1,
+      "play_depth": 1,
+      "seed_pcts": [
+        28.91,
+        28.91,
+        33.59
+      ],
+      "mean_pct": 30.47,
+      "sd_pct": 2.7,
+      "pts": 58.5,
+      "games": 192
+    },
+    "d2_vs_evalc_at_d1": {
+      "da": 2,
+      "play_depth": 1,
+      "seed_pcts": [
+        30.47,
+        38.28,
+        39.84
+      ],
+      "mean_pct": 36.2,
+      "sd_pct": 5.02,
+      "pts": 69.5,
+      "games": 192
+    },
+    "d3_vs_evalc_at_d1": {
+      "da": 3,
+      "play_depth": 1,
+      "seed_pcts": [
+        43.75,
+        39.06,
+        32.81
+      ],
+      "mean_pct": 38.54,
+      "sd_pct": 5.49,
+      "pts": 74.0,
+      "games": 192
+    },
+    "d1_vs_evalc_at_d2": {
+      "da": 1,
+      "play_depth": 2,
+      "seed_pcts": [
+        33.59,
+        30.47,
+        31.25
+      ],
+      "mean_pct": 31.77,
+      "sd_pct": 1.62,
+      "pts": 61.0,
+      "games": 192
+    },
+    "d2_vs_evalc_at_d2": {
+      "da": 2,
+      "play_depth": 2,
+      "seed_pcts": [
+        35.16,
+        39.84,
+        36.72
+      ],
+      "mean_pct": 37.24,
+      "sd_pct": 2.38,
+      "pts": 71.5,
+      "games": 192
+    },
+    "d3_vs_evalc_at_d2": {
+      "da": 3,
+      "play_depth": 2,
+      "seed_pcts": [
+        34.38,
+        42.97,
+        39.06
+      ],
+      "mean_pct": 38.8,
+      "sd_pct": 4.3,
+      "pts": 74.5,
+      "games": 192
+    },
+    "d1_vs_evalc_at_d3": {
+      "da": 1,
+      "play_depth": 3,
+      "seed_pcts": [
+        24.22,
+        26.56,
+        25.0
+      ],
+      "mean_pct": 25.26,
+      "sd_pct": 1.19,
+      "pts": 48.5,
+      "games": 192
+    },
+    "d2_vs_evalc_at_d3": {
+      "da": 2,
+      "play_depth": 3,
+      "seed_pcts": [
+        27.34,
+        34.38,
+        39.84
+      ],
+      "mean_pct": 33.85,
+      "sd_pct": 6.27,
+      "pts": 65.0,
+      "games": 192
+    },
+    "d3_vs_evalc_at_d3": {
+      "da": 3,
+      "play_depth": 3,
+      "seed_pcts": [
+        34.38,
+        38.28,
+        32.03
+      ],
+      "mean_pct": 34.9,
+      "sd_pct": 3.16,
+      "pts": 67.0,
+      "games": 192
+    }
+  },
+  "stockfish_per_run": {
+    "d1_s42": {
+      "our_go": "depth 3",
+      "elo_mle": 1538.2,
+      "ci95": 50.1,
+      "rungs": [
+        {
+          "sf_elo": 1320,
+          "wdl": [
+            42,
+            10,
+            12
+          ],
+          "games": 64,
+          "score": 47.0,
+          "pct": 0.7344,
+          "avg_plies": 87.1
+        },
+        {
+          "sf_elo": 1500,
+          "wdl": [
+            23,
+            15,
+            26
+          ],
+          "games": 64,
+          "score": 30.5,
+          "pct": 0.4766,
+          "avg_plies": 95.6
+        },
+        {
+          "sf_elo": 1700,
+          "wdl": [
+            15,
+            12,
+            37
+          ],
+          "games": 64,
+          "score": 21.0,
+          "pct": 0.3281,
+          "avg_plies": 92.8
+        },
+        {
+          "sf_elo": 1900,
+          "wdl": [
+            9,
+            6,
+            49
+          ],
+          "games": 64,
+          "score": 12.0,
+          "pct": 0.1875,
+          "avg_plies": 85.3
+        }
+      ]
+    },
+    "d1_s43": {
+      "our_go": "depth 3",
+      "elo_mle": 1523.1,
+      "ci95": 50.3,
+      "rungs": [
+        {
+          "sf_elo": 1320,
+          "wdl": [
+            44,
+            12,
+            8
+          ],
+          "games": 64,
+          "score": 50.0,
+          "pct": 0.7812,
+          "avg_plies": 90.5
+        },
+        {
+          "sf_elo": 1500,
+          "wdl": [
+            20,
+            13,
+            31
+          ],
+          "games": 64,
+          "score": 26.5,
+          "pct": 0.4141,
+          "avg_plies": 92.8
+        },
+        {
+          "sf_elo": 1700,
+          "wdl": [
+            13,
+            12,
+            39
+          ],
+          "games": 64,
+          "score": 19.0,
+          "pct": 0.2969,
+          "avg_plies": 91.3
+        },
+        {
+          "sf_elo": 1900,
+          "wdl": [
+            7,
+            8,
+            49
+          ],
+          "games": 64,
+          "score": 11.0,
+          "pct": 0.1719,
+          "avg_plies": 87.0
+        }
+      ]
+    },
+    "d1_s44": {
+      "our_go": "depth 3",
+      "elo_mle": 1513.6,
+      "ci95": 50.4,
+      "rungs": [
+        {
+          "sf_elo": 1320,
+          "wdl": [
+            36,
+            14,
+            14
+          ],
+          "games": 64,
+          "score": 43.0,
+          "pct": 0.6719,
+          "avg_plies": 89.2
+        },
+        {
+          "sf_elo": 1500,
+          "wdl": [
+            23,
+            16,
+            25
+          ],
+          "games": 64,
+          "score": 31.0,
+          "pct": 0.4844,
+          "avg_plies": 98.0
+        },
+        {
+          "sf_elo": 1700,
+          "wdl": [
+            9,
+            16,
+            39
+          ],
+          "games": 64,
+          "score": 17.0,
+          "pct": 0.2656,
+          "avg_plies": 99.2
+        },
+        {
+          "sf_elo": 1900,
+          "wdl": [
+            8,
+            10,
+            46
+          ],
+          "games": 64,
+          "score": 13.0,
+          "pct": 0.2031,
+          "avg_plies": 101.9
+        }
+      ]
+    },
+    "d2_s42": {
+      "our_go": "depth 3",
+      "elo_mle": 1523.1,
+      "ci95": 50.3,
+      "rungs": [
+        {
+          "sf_elo": 1320,
+          "wdl": [
+            43,
+            4,
+            17
+          ],
+          "games": 64,
+          "score": 45.0,
+          "pct": 0.7031,
+          "avg_plies": 74.4
+        },
+        {
+          "sf_elo": 1500,
+          "wdl": [
+            22,
+            7,
+            35
+          ],
+          "games": 64,
+          "score": 25.5,
+          "pct": 0.3984,
+          "avg_plies": 86.8
+        },
+        {
+          "sf_elo": 1700,
+          "wdl": [
+            15,
+            14,
+            35
+          ],
+          "games": 64,
+          "score": 22.0,
+          "pct": 0.3438,
+          "avg_plies": 93.1
+        },
+        {
+          "sf_elo": 1900,
+          "wdl": [
+            10,
+            8,
+            46
+          ],
+          "games": 64,
+          "score": 14.0,
+          "pct": 0.2188,
+          "avg_plies": 84.8
+        }
+      ]
+    },
+    "d2_s43": {
+      "our_go": "depth 3",
+      "elo_mle": 1536.3,
+      "ci95": 50.1,
+      "rungs": [
+        {
+          "sf_elo": 1320,
+          "wdl": [
+            36,
+            8,
+            20
+          ],
+          "games": 64,
+          "score": 40.0,
+          "pct": 0.625,
+          "avg_plies": 78.0
+        },
+        {
+          "sf_elo": 1500,
+          "wdl": [
+            37,
+            4,
+            23
+          ],
+          "games": 64,
+          "score": 39.0,
+          "pct": 0.6094,
+          "avg_plies": 82.3
+        },
+        {
+          "sf_elo": 1700,
+          "wdl": [
+            14,
+            7,
+            43
+          ],
+          "games": 64,
+          "score": 17.5,
+          "pct": 0.2734,
+          "avg_plies": 81.0
+        },
+        {
+          "sf_elo": 1900,
+          "wdl": [
+            10,
+            7,
+            47
+          ],
+          "games": 64,
+          "score": 13.5,
+          "pct": 0.2109,
+          "avg_plies": 74.8
+        }
+      ]
+    },
+    "d2_s44": {
+      "our_go": "depth 3",
+      "elo_mle": 1475.2,
+      "ci95": 51.0,
+      "rungs": [
+        {
+          "sf_elo": 1320,
+          "wdl": [
+            40,
+            6,
+            18
+          ],
+          "games": 64,
+          "score": 43.0,
+          "pct": 0.6719,
+          "avg_plies": 77.5
+        },
+        {
+          "sf_elo": 1500,
+          "wdl": [
+            17,
+            7,
+            40
+          ],
+          "games": 64,
+          "score": 20.5,
+          "pct": 0.3203,
+          "avg_plies": 77.7
+        },
+        {
+          "sf_elo": 1700,
+          "wdl": [
+            16,
+            9,
+            39
+          ],
+          "games": 64,
+          "score": 20.5,
+          "pct": 0.3203,
+          "avg_plies": 84.9
+        },
+        {
+          "sf_elo": 1900,
+          "wdl": [
+            7,
+            6,
+            51
+          ],
+          "games": 64,
+          "score": 10.0,
+          "pct": 0.1562,
+          "avg_plies": 79.0
+        }
+      ]
+    },
+    "d3_s42": {
+      "our_go": "depth 3",
+      "elo_mle": 1555.1,
+      "ci95": 50.0,
+      "rungs": [
+        {
+          "sf_elo": 1320,
+          "wdl": [
+            49,
+            3,
+            12
+          ],
+          "games": 64,
+          "score": 50.5,
+          "pct": 0.7891,
+          "avg_plies": 75.0
+        },
+        {
+          "sf_elo": 1500,
+          "wdl": [
+            25,
+            13,
+            26
+          ],
+          "games": 64,
+          "score": 31.5,
+          "pct": 0.4922,
+          "avg_plies": 92.6
+        },
+        {
+          "sf_elo": 1700,
+          "wdl": [
+            14,
+            15,
+            35
+          ],
+          "games": 64,
+          "score": 21.5,
+          "pct": 0.3359,
+          "avg_plies": 102.5
+        },
+        {
+          "sf_elo": 1900,
+          "wdl": [
+            5,
+            13,
+            46
+          ],
+          "games": 64,
+          "score": 11.5,
+          "pct": 0.1797,
+          "avg_plies": 94.6
+        }
+      ]
+    },
+    "d3_s43": {
+      "our_go": "depth 3",
+      "elo_mle": 1603.7,
+      "ci95": 49.9,
+      "rungs": [
+        {
+          "sf_elo": 1320,
+          "wdl": [
+            46,
+            3,
+            15
+          ],
+          "games": 64,
+          "score": 47.5,
+          "pct": 0.7422,
+          "avg_plies": 72.5
+        },
+        {
+          "sf_elo": 1500,
+          "wdl": [
+            26,
+            13,
+            25
+          ],
+          "games": 64,
+          "score": 32.5,
+          "pct": 0.5078,
+          "avg_plies": 94.0
+        },
+        {
+          "sf_elo": 1700,
+          "wdl": [
+            23,
+            10,
+            31
+          ],
+          "games": 64,
+          "score": 28.0,
+          "pct": 0.4375,
+          "avg_plies": 83.6
+        },
+        {
+          "sf_elo": 1900,
+          "wdl": [
+            13,
+            14,
+            37
+          ],
+          "games": 64,
+          "score": 20.0,
+          "pct": 0.3125,
+          "avg_plies": 93.2
+        }
+      ]
+    },
+    "d3_s44": {
+      "our_go": "depth 3",
+      "elo_mle": 1583.1,
+      "ci95": 49.9,
+      "rungs": [
+        {
+          "sf_elo": 1320,
+          "wdl": [
+            48,
+            5,
+            11
+          ],
+          "games": 64,
+          "score": 50.5,
+          "pct": 0.7891,
+          "avg_plies": 71.8
+        },
+        {
+          "sf_elo": 1500,
+          "wdl": [
+            33,
+            9,
+            22
+          ],
+          "games": 64,
+          "score": 37.5,
+          "pct": 0.5859,
+          "avg_plies": 87.9
+        },
+        {
+          "sf_elo": 1700,
+          "wdl": [
+            17,
+            6,
+            41
+          ],
+          "games": 64,
+          "score": 20.0,
+          "pct": 0.3125,
+          "avg_plies": 81.8
+        },
+        {
+          "sf_elo": 1900,
+          "wdl": [
+            9,
+            11,
+            44
+          ],
+          "games": 64,
+          "score": 14.5,
+          "pct": 0.2266,
+          "avg_plies": 86.8
+        }
+      ]
+    }
+  },
+  "stockfish_by_depth": {
+    "1": {
+      "seed_elos": [
+        1538.2,
+        1523.1,
+        1513.6
+      ],
+      "mean_elo": 1525.0,
+      "sd_elo": 12.4
+    },
+    "2": {
+      "seed_elos": [
+        1523.1,
+        1536.3,
+        1475.2
+      ],
+      "mean_elo": 1511.5,
+      "sd_elo": 32.2
+    },
+    "3": {
+      "seed_elos": [
+        1555.1,
+        1603.7,
+        1583.1
+      ],
+      "mean_elo": 1580.6,
+      "sd_elo": 24.4
+    }
+  },
+  "d3_3seed_mean": {
+    "elo_mle": 1607.4,
+    "ci95": 49.9,
+    "rungs": [
+      {
+        "sf_elo": 1320,
+        "wdl": [
+          48,
+          5,
+          11
+        ],
+        "games": 64,
+        "score": 50.5,
+        "pct": 0.7891,
+        "avg_plies": 73.5
+      },
+      {
+        "sf_elo": 1500,
+        "wdl": [
+          30,
+          7,
+          27
+        ],
+        "games": 64,
+        "score": 33.5,
+        "pct": 0.5234,
+        "avg_plies": 81.5
+      },
+      {
+        "sf_elo": 1700,
+        "wdl": [
+          20,
+          8,
+          36
+        ],
+        "games": 64,
+        "score": 24.0,
+        "pct": 0.375,
+        "avg_plies": 82.6
+      },
+      {
+        "sf_elo": 1900,
+        "wdl": [
+          15,
+          12,
+          37
+        ],
+        "games": 64,
+        "score": 21.0,
+        "pct": 0.3281,
+        "avg_plies": 92.5
+      }
+    ],
+    "vs_evalc": {
+      "1": 41.41,
+      "2": 46.88,
+      "3": 49.22
+    }
+  }
+}

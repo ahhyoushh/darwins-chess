@@ -125,6 +125,22 @@
         2,
         4
       ]
+    },
+    {
+      "label": "Pure-GA (Sym+BLX)",
+      "our_go": "depth 3",
+      "skill0_pct": 0.7891,
+      "skill0_wdl": [
+        47,
+        7,
+        10
+      ],
+      "elo1320_pct": 0.7891,
+      "elo1320_wdl": [
+        49,
+        3,
+        12
+      ]
     }
   ],
   "world_a_native_d1_vs_sf": {
@@ -321,6 +337,61 @@
           "avg_plies": 95.1
         }
       ]
+    },
+    "Pure-GA (Sym+BLX)": {
+      "our_go": "depth 3",
+      "elo_mle": 1555.1,
+      "ci95": 50.0,
+      "rungs": [
+        {
+          "sf_elo": 1320,
+          "wdl": [
+            49,
+            3,
+            12
+          ],
+          "games": 64,
+          "score": 50.5,
+          "pct": 0.7891,
+          "avg_plies": 75.0
+        },
+        {
+          "sf_elo": 1500,
+          "wdl": [
+            25,
+            13,
+            26
+          ],
+          "games": 64,
+          "score": 31.5,
+          "pct": 0.4922,
+          "avg_plies": 92.6
+        },
+        {
+          "sf_elo": 1700,
+          "wdl": [
+            14,
+            15,
+            35
+          ],
+          "games": 64,
+          "score": 21.5,
+          "pct": 0.3359,
+          "avg_plies": 102.5
+        },
+        {
+          "sf_elo": 1900,
+          "wdl": [
+            5,
+            13,
+            46
+          ],
+          "games": 64,
+          "score": 11.5,
+          "pct": 0.1797,
+          "avg_plies": 94.6
+        }
+      ]
     }
   },
   "depth1_vs_sf1320": {
@@ -344,6 +415,54 @@
       "elo_1pt": 1330.9,
       "ci95": 85.2,
       "avg_plies": 83.7
+    },
+    "Pure-GA (d1)": {
+      "wdl": [
+        11,
+        5,
+        48
+      ],
+      "pct": 0.2109,
+      "elo_1pt": 1090.8,
+      "ci95": 104.3,
+      "avg_plies": 76.3
+    }
+  },
+  "purega_matches": {
+    "purega_vs_world_b_d3": {
+      "pts": 30.5,
+      "games": 64,
+      "score_pct": 0.4766,
+      "decisive_rate": 0.328,
+      "avg_plies": 105.8
+    },
+    "purega_vs_world_a_d3": {
+      "pts": 37.5,
+      "games": 64,
+      "score_pct": 0.5859,
+      "decisive_rate": 0.422,
+      "avg_plies": 112.1
+    },
+    "purega_vs_textbook_d3": {
+      "pts": 22.0,
+      "games": 64,
+      "score_pct": 0.3438,
+      "decisive_rate": 0.406,
+      "avg_plies": 92.8
+    },
+    "purega_vs_textbook_d1": {
+      "pts": 28.0,
+      "games": 64,
+      "score_pct": 0.4375,
+      "decisive_rate": 0.344,
+      "avg_plies": 95.1
+    },
+    "purega_vs_gen0_d3": {
+      "pts": 64.0,
+      "games": 64,
+      "score_pct": 1.0,
+      "decisive_rate": 1.0,
+      "avg_plies": 35.2
     }
   }
 }

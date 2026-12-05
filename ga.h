@@ -32,6 +32,10 @@ typedef struct {
     double sigma_pst;
     uint64_t seed;
     bool blank_init;
+    bool sym_pst;
+    bool blend_crossover;
+    double blx_alpha;
+    double draw_score;
     const char* out_dir;
 } GAConfig;
 

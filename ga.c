@@ -237,6 +237,8 @@ typedef struct {
 
 typedef struct {
     const Genome* pop;
+    int pop_size;
+    double draw_score;
     const Genome* opp_fixed; /* NULL for population self-play */
     int white_depth;
     int black_depth;
@@ -301,8 +303,18 @@ static void* worker_run(void* arg) {
         else if (strcmp(r.reason, "fifty_move") == 0) w->fifty_moves++;
         else w->ply_caps++;
 
-        double ws = (r.outcome == GAME_WHITE_WIN) ? 1.0 : (r.outcome == GAME_DRAW ? 0.5 : 0.0);
-        double bs = 1.0 - ws;
+        double ws, bs;
+        if (r.outcome == GAME_WHITE_WIN) {
+            ws = 1.0;
+            bs = 0.0;
+        } else if (r.outcome == GAME_BLACK_WIN) {
+            ws = 0.0;
+            bs = 1.0;
+        } else {
+            double ds = (strcmp(r.reason, "stalemate") == 0) ? 0.5 : w->draw_score;
+            ws = ds;
+            bs = ds;
+        }
 
         w->scores[t.white_idx] += ws;
         if (t.black_idx >= 0)
@@ -330,6 +342,7 @@ static BatchStats run_task_batch(
     int white_depth,
     int black_depth,
     int max_plies,
+    double draw_score,
     const char* const* openings,
     int num_openings,
     const PairingTask* tasks,
@@ -352,6 +365,8 @@ static BatchStats run_task_batch(
         memset(local_scores[t], 0, (size_t)pop_size * sizeof(double));
         args[t] = (WorkerArgs){
             .pop = pop,
+            .pop_size = pop_size,
+            .draw_score = draw_score,
             .opp_fixed = opp_fixed,
             .white_depth = white_depth,
             .black_depth = black_depth,
@@ -422,8 +437,8 @@ static double eval_vs_anchor(
     double w_scores[2] = {0};
     double b_scores[2] = {0};
 
-    run_task_batch(single, 2, anchor, g_depth, anchor_depth, max_plies, openings, num_openings, w_tasks, half, num_threads, w_scores);
-    run_task_batch(single, 2, NULL, anchor_depth, g_depth, max_plies, openings, num_openings, b_tasks, half, num_threads, b_scores);
+    run_task_batch(single, 2, anchor, g_depth, anchor_depth, max_plies, 0.5, openings, num_openings, w_tasks, half, num_threads, w_scores);
+    run_task_batch(single, 2, NULL, anchor_depth, g_depth, max_plies, 0.5, openings, num_openings, b_tasks, half, num_threads, b_scores);
 
     free(w_tasks);
     free(b_tasks);
@@ -454,12 +469,37 @@ static int tournament_select(const Individual* pop, int pop_size, int k, uint64_
     return best;
 }
 
+static void symmetrize_genome(Genome* g) {
+    for (int p = 0; p < 6; p++) {
+        for (int row = 0; row < 8; row++) {
+            for (int col = 0; col < 4; col++) {
+                int v = g->pst[p][row * 8 + col];
+                g->pst[p][row * 8 + (7 - col)] = v;
+            }
+        }
+    }
+}
+
+static int crossover_gene(int va, int vb, bool use_blx, double alpha, uint64_t* rng) {
+    if (!use_blx)
+        return (rng_next(rng) & 1ULL) ? va : vb;
+    int lo = (va < vb) ? va : vb;
+    int hi = (va > vb) ? va : vb;
+    double span = (double)(hi - lo);
+    double min_v = (double)lo - alpha * span;
+    double max_v = (double)hi + alpha * span;
+    return (int)llround(min_v + rng_uniform(rng) * (max_v - min_v));
+}
+
 static Genome breed_child(
     const Genome* a,
     const Genome* b,
     double mut_rate,
     double sigma_mat,
     double sigma_pst,
+    bool sym_pst,
+    bool use_blx,
+    double blx_alpha,
     uint64_t* rng
 ) {
     Genome child = {0};
@@ -467,7 +507,7 @@ static Genome breed_child(
     child.material[KING] = 0;
 
     for (int t = KNIGHT; t <= QUEEN; t++) {
-        int v = (rng_next(rng) & 1ULL) ? a->material[t] : b->material[t];
+        int v = crossover_gene(a->material[t], b->material[t], use_blx, blx_alpha, rng);
         /* Material genes (4 of 388) need higher mutation probability/step to discover 100..900 scale */
         double mat_rate = mut_rate * 3.0;
         if (mat_rate > 0.5) mat_rate = 0.5;
@@ -476,16 +516,22 @@ static Genome breed_child(
         child.material[t] = clamp_int(v, -2000, 3000);
     }
 
+    int max_col = sym_pst ? 4 : 8;
     for (int p = 0; p < 6; p++) {
-        for (int sq = 0; sq < 64; sq++) {
-            if (p == 0 && (sq < 8 || sq >= 56)) {
-                child.pst[p][sq] = 0;
-                continue;
+        for (int row = 0; row < 8; row++) {
+            for (int col = 0; col < max_col; col++) {
+                int sq = row * 8 + col;
+                int v = 0;
+                if (!(p == 0 && (row == 0 || row == 7))) {
+                    v = crossover_gene(a->pst[p][sq], b->pst[p][sq], use_blx, blx_alpha, rng);
+                    if (rng_uniform(rng) < mut_rate)
+                        v += (int)llround(rng_gaussian(rng) * sigma_pst);
+                    v = clamp_int(v, -250, 250);
+                }
+                child.pst[p][sq] = v;
+                if (sym_pst)
+                    child.pst[p][row * 8 + (7 - col)] = v;
             }
-            int v = (rng_next(rng) & 1ULL) ? a->pst[p][sq] : b->pst[p][sq];
-            if (rng_uniform(rng) < mut_rate)
-                v += (int)llround(rng_gaussian(rng) * sigma_pst);
-            child.pst[p][sq] = clamp_int(v, -250, 250);
         }
     }
 
@@ -531,13 +577,16 @@ static int run_evolution(const GAConfig* cfg) {
     for (int i = 0; i < cfg->pop_size; i++) {
         if (cfg->blank_init) {
             eval_init_blank_genome(&pop[i].genome, rng_next(&rng), 25, 12);
+            if (cfg->sym_pst)
+                symmetrize_genome(&pop[i].genome);
         } else {
             if (i == 0)
                 eval_init_default_genome(&pop[i].genome);
             else {
                 Genome base;
                 eval_init_default_genome(&base);
-                pop[i].genome = breed_child(&base, &base, cfg->mutation_rate, cfg->sigma_mat, cfg->sigma_pst, &rng);
+                pop[i].genome = breed_child(&base, &base, cfg->mutation_rate, cfg->sigma_mat, cfg->sigma_pst,
+                                            cfg->sym_pst, cfg->blend_crossover, cfg->blx_alpha, &rng);
             }
         }
         pop[i].fitness = 0.0;
@@ -554,10 +603,13 @@ static int run_evolution(const GAConfig* cfg) {
     int elites = cfg->pop_size / 4;
     if (elites < 1) elites = 1;
 
-    printf("GA start: depth=%d pop=%d gens=%d games/genome=%d threads=%d init=%s seed=%llu out=%s\n",
+    printf("GA start: depth=%d pop=%d gens=%d games/genome=%d threads=%d init=%s sym=%d cross=%s(%.2f) draw=%.2f seed=%llu out=%s\n",
            cfg->search_depth, cfg->pop_size, cfg->generations,
            pairs_per_genome * 2, cfg->num_threads,
            cfg->blank_init ? "blank" : "default",
+           cfg->sym_pst ? 1 : 0,
+           cfg->blend_crossover ? "blx" : "uniform",
+           cfg->blx_alpha, cfg->draw_score,
            (unsigned long long)cfg->seed, cfg->out_dir);
 
     for (int gen = 0; gen < cfg->generations; gen++) {
@@ -583,7 +635,7 @@ static int run_evolution(const GAConfig* cfg) {
         double raw_scores[MAX_POP];
         BatchStats st = run_task_batch(
             genomes, cfg->pop_size, NULL,
-            cfg->search_depth, cfg->search_depth, cfg->max_plies,
+            cfg->search_depth, cfg->search_depth, cfg->max_plies, cfg->draw_score,
             TRAIN_OPENINGS, NUM_TRAIN_OPENINGS,
             tasks, ntasks, cfg->num_threads, raw_scores
         );
@@ -701,7 +753,8 @@ static int run_evolution(const GAConfig* cfg) {
             int p2 = tournament_select(pop, cfg->pop_size, 3, &rng);
             next_pop[i].genome = breed_child(
                 &pop[p1].genome, &pop[p2].genome,
-                cfg->mutation_rate, cur_smat, cur_spst, &rng
+                cfg->mutation_rate, cur_smat, cur_spst,
+                cfg->sym_pst, cfg->blend_crossover, cfg->blx_alpha, &rng
             );
             next_pop[i].fitness = 0.0;
         }
@@ -747,9 +800,9 @@ static int run_match_cli(
     }
 
     double sw[2] = {0}, sb[2] = {0};
-    BatchStats st_w = run_task_batch(pair, 2, &gb, depth_a, depth_b, max_plies,
+    BatchStats st_w = run_task_batch(pair, 2, &gb, depth_a, depth_b, max_plies, 0.5,
                                      EVAL_OPENINGS, NUM_EVAL_OPENINGS, tasks_w, half, num_threads, sw);
-    BatchStats st_b = run_task_batch(pair, 2, NULL, depth_b, depth_a, max_plies,
+    BatchStats st_b = run_task_batch(pair, 2, NULL, depth_b, depth_a, max_plies, 0.5,
                                      EVAL_OPENINGS, NUM_EVAL_OPENINGS, tasks_b, half, num_threads, sb);
 
     free(tasks_w);
@@ -823,6 +876,10 @@ int main(int argc, char** argv) {
         .sigma_pst = 12.0,
         .seed = 42,
         .blank_init = true,
+        .sym_pst = false,
+        .blend_crossover = false,
+        .blx_alpha = 0.25,
+        .draw_score = 0.50,
         .out_dir = "runs/default"
     };
 
@@ -839,6 +896,13 @@ int main(int argc, char** argv) {
         else if (strcmp(argv[i], "--sigma-mat") == 0 && i + 1 < argc) cfg.sigma_mat = atof(argv[++i]);
         else if (strcmp(argv[i], "--sigma-pst") == 0 && i + 1 < argc) cfg.sigma_pst = atof(argv[++i]);
         else if (strcmp(argv[i], "--seed") == 0 && i + 1 < argc) cfg.seed = strtoull(argv[++i], NULL, 10);
+        else if (strcmp(argv[i], "--sym") == 0) cfg.sym_pst = true;
+        else if (strcmp(argv[i], "--crossover") == 0 && i + 1 < argc) {
+            i++;
+            cfg.blend_crossover = (strcmp(argv[i], "blx") == 0 || strcmp(argv[i], "blend") == 0);
+        }
+        else if (strcmp(argv[i], "--blx-alpha") == 0 && i + 1 < argc) cfg.blx_alpha = atof(argv[++i]);
+        else if (strcmp(argv[i], "--draw-score") == 0 && i + 1 < argc) cfg.draw_score = atof(argv[++i]);
         else if (strcmp(argv[i], "--init") == 0 && i + 1 < argc) {
             i++;
             cfg.blank_init = (strcmp(argv[i], "blank") == 0);
