@@ -4,6 +4,7 @@
 #include "move.h"
 #include "movegen.h"
 #include "search.h"
+#include "tt.h"
 
 #include <ctype.h>
 #include <inttypes.h>
@@ -37,8 +38,29 @@ static char promotion_char(int piece)
 }
 
 
+static const char* skip_ws(const char* s)
+{
+    while (*s && isspace((unsigned char)*s))
+        s++;
+    return s;
+}
+
+
+static bool cmd_is(const char* line, const char* cmd)
+{
+    size_t len = strlen(cmd);
+    return strncmp(line, cmd, len) == 0 &&
+           (line[len] == '\0' || isspace((unsigned char)line[len]));
+}
+
+
 static void print_uci_move(Move m)
 {
+    if (m.from_row == m.to_row && m.from_col == m.to_col) {
+        printf("0000");
+        return;
+    }
+
     printf("%c%d%c%d",
            'a' + m.from_col,
            m.from_row + 1,
@@ -130,66 +152,92 @@ static bool apply_uci_move(Board *b, const char *str)
 }
 
 
+static bool apply_position_moves(
+    Board* next,
+    uint64_t* hist,
+    int* hist_count,
+    char* token,
+    char** saveptr
+)
+{
+    if (token == NULL)
+        return true;
+
+    if (strcmp(token, "moves") != 0)
+        return false;
+
+    while ((token = strtok_r(NULL, " \t\r\n", saveptr)) != NULL) {
+        if (next->halfmove_clock == 0)
+            *hist_count = 0;
+
+        if (*hist_count < MAX_GAME_HISTORY)
+            hist[(*hist_count)++] = next->hash;
+
+        if (!apply_uci_move(next, token))
+            return false;
+    }
+
+    return true;
+}
+
+
 static bool handle_position(char *line)
 {
     char *saveptr = NULL;
 
-    char *token = strtok_r(line, " \t\n", &saveptr);
+    char *token = strtok_r(line, " \t\r\n", &saveptr);
 
     if (token == NULL || strcmp(token, "position") != 0)
         return false;
 
-    token = strtok_r(NULL, " \t\n", &saveptr);
+    token = strtok_r(NULL, " \t\r\n", &saveptr);
 
     if (token == NULL)
         return false;
 
+    Board next;
+    uint64_t hist[MAX_GAME_HISTORY];
+    int hist_count = 0;
 
     /*
      * position startpos [moves ...]
      */
     if (strcmp(token, "startpos") == 0) {
 
-        board_init_startpos(&board);
+        board_init_startpos(&next);
+        token = strtok_r(NULL, " \t\r\n", &saveptr);
 
-        token = strtok_r(NULL, " \t\n", &saveptr);
-
-        if (token == NULL)
-            return true;
-
-        if (strcmp(token, "moves") != 0)
+        if (!apply_position_moves(&next, hist, &hist_count, token, &saveptr))
             return false;
 
-        while ((token = strtok_r(NULL, " \t\n", &saveptr)) != NULL) {
-            if (!apply_uci_move(&board, token))
-                return false;
-        }
-
+        board = next;
+        search_set_history(hist, hist_count);
         return true;
     }
 
 
     /*
-     * position fen <6 FEN fields> [moves ...]
+     * position fen <4..6 FEN fields> [moves ...]
      */
     if (strcmp(token, "fen") == 0) {
 
         char fen[256];
         size_t used = 0;
+        int fields = 0;
 
         fen[0] = '\0';
 
-        for (int i = 0; i < 6; i++) {
-            token = strtok_r(NULL, " \t\n", &saveptr);
+        while (fields < 6) {
+            token = strtok_r(NULL, " \t\r\n", &saveptr);
 
-            if (token == NULL)
-                return false;
+            if (token == NULL || strcmp(token, "moves") == 0)
+                break;
 
             int written = snprintf(
                 fen + used,
                 sizeof(fen) - used,
                 "%s%s",
-                i == 0 ? "" : " ",
+                fields == 0 ? "" : " ",
                 token
             );
 
@@ -199,24 +247,20 @@ static bool handle_position(char *line)
             }
 
             used += (size_t)written;
+            fields++;
         }
 
-        if (!board_load_fen(&board, fen))
+        if (fields < 4 || !board_load_fen(&next, fen))
             return false;
 
-        token = strtok_r(NULL, " \t\n", &saveptr);
+        if (fields == 6)
+            token = strtok_r(NULL, " \t\r\n", &saveptr);
 
-        if (token == NULL)
-            return true;
-
-        if (strcmp(token, "moves") != 0)
+        if (!apply_position_moves(&next, hist, &hist_count, token, &saveptr))
             return false;
 
-        while ((token = strtok_r(NULL, " \t\n", &saveptr)) != NULL) {
-            if (!apply_uci_move(&board, token))
-                return false;
-        }
-
+        board = next;
+        search_set_history(hist, hist_count);
         return true;
     }
 
@@ -264,15 +308,17 @@ static SearchPollResult uci_poll_stdin(void)
     if (fgets(line, sizeof(line), stdin) == NULL)
         return SEARCH_POLL_CONTINUE;
 
-    if (strncmp(line, "stop", 4) == 0)
+    const char *cmd = skip_ws(line);
+
+    if (cmd_is(cmd, "stop"))
         return SEARCH_POLL_STOP;
 
-    if (strncmp(line, "quit", 4) == 0) {
+    if (cmd_is(cmd, "quit")) {
         quit_requested = true;
         return SEARCH_POLL_QUIT;
     }
 
-    if (strncmp(line, "isready", 7) == 0) {
+    if (cmd_is(cmd, "isready")) {
         printf("readyok\n");
         fflush(stdout);
     }
@@ -293,9 +339,21 @@ static void uci_on_search_info(
     double seconds = (double)time_ms / 1000.0;
     double nps = (seconds > 0.0) ? (double)nodes / seconds : 0.0;
 
-    printf("info depth %d score cp %d nodes %" PRIu64
-           " nps %.0f time %" PRIu64 " pv",
-           depth, score, nodes, nps, time_ms);
+    if (score >= MATE_THRESHOLD) {
+        int mate_moves = (MATE_SCORE - score + 1) / 2;
+        printf("info depth %d score mate %d nodes %" PRIu64
+               " nps %.0f time %" PRIu64 " pv",
+               depth, mate_moves, nodes, nps, time_ms);
+    } else if (score <= -MATE_THRESHOLD) {
+        int mate_moves = -((MATE_SCORE + score + 1) / 2);
+        printf("info depth %d score mate %d nodes %" PRIu64
+               " nps %.0f time %" PRIu64 " pv",
+               depth, mate_moves, nodes, nps, time_ms);
+    } else {
+        printf("info depth %d score cp %d nodes %" PRIu64
+               " nps %.0f time %" PRIu64 " pv",
+               depth, score, nodes, nps, time_ms);
+    }
 
     for (int i = 0; i < pv_len; i++) {
         putchar(' ');
@@ -311,9 +369,9 @@ static void handle_go(char *line)
 {
     char *saveptr = NULL;
 
-    strtok_r(line, " \t\n", &saveptr); /* "go" */
+    strtok_r(line, " \t\r\n", &saveptr); /* "go" */
 
-    char *token = strtok_r(NULL, " \t\n", &saveptr);
+    char *token = strtok_r(NULL, " \t\r\n", &saveptr);
 
     bool have_depth = false;
     int depth = 0;
@@ -331,7 +389,7 @@ static void handle_go(char *line)
     while (token != NULL) {
 
         if (strcmp(token, "depth") == 0) {
-            char *v = strtok_r(NULL, " \t\n", &saveptr);
+            char *v = strtok_r(NULL, " \t\r\n", &saveptr);
 
             if (v != NULL) {
                 depth = atoi(v);
@@ -339,7 +397,7 @@ static void handle_go(char *line)
             }
 
         } else if (strcmp(token, "movetime") == 0) {
-            char *v = strtok_r(NULL, " \t\n", &saveptr);
+            char *v = strtok_r(NULL, " \t\r\n", &saveptr);
 
             if (v != NULL) {
                 movetime = atol(v);
@@ -347,7 +405,7 @@ static void handle_go(char *line)
             }
 
         } else if (strcmp(token, "wtime") == 0) {
-            char *v = strtok_r(NULL, " \t\n", &saveptr);
+            char *v = strtok_r(NULL, " \t\r\n", &saveptr);
 
             if (v != NULL) {
                 wtime = atol(v);
@@ -355,7 +413,7 @@ static void handle_go(char *line)
             }
 
         } else if (strcmp(token, "btime") == 0) {
-            char *v = strtok_r(NULL, " \t\n", &saveptr);
+            char *v = strtok_r(NULL, " \t\r\n", &saveptr);
 
             if (v != NULL) {
                 btime = atol(v);
@@ -363,13 +421,13 @@ static void handle_go(char *line)
             }
 
         } else if (strcmp(token, "winc") == 0) {
-            char *v = strtok_r(NULL, " \t\n", &saveptr);
+            char *v = strtok_r(NULL, " \t\r\n", &saveptr);
 
             if (v != NULL)
                 winc = atol(v);
 
         } else if (strcmp(token, "binc") == 0) {
-            char *v = strtok_r(NULL, " \t\n", &saveptr);
+            char *v = strtok_r(NULL, " \t\r\n", &saveptr);
 
             if (v != NULL)
                 binc = atol(v);
@@ -378,7 +436,7 @@ static void handle_go(char *line)
             infinite = true;
         }
 
-        token = strtok_r(NULL, " \t\n", &saveptr);
+        token = strtok_r(NULL, " \t\r\n", &saveptr);
     }
 
     SearchLimits limits = {0};
@@ -407,12 +465,16 @@ static void handle_go(char *line)
         long budget = time_left / 30 + increment / 2;
 
         long safety_margin = 50; /* leave slack for I/O, GUI overhead */
+        long max_safe = time_left - safety_margin;
 
-        if (budget > time_left - safety_margin)
-            budget = time_left - safety_margin;
+        if (max_safe < 10)
+            max_safe = (time_left > 1) ? time_left / 2 : 1;
 
         if (budget < 50)
             budget = 50;
+
+        if (budget > max_safe)
+            budget = max_safe;
 
         limits.has_time_limit = true;
         limits.time_limit_ms = budget;
@@ -467,28 +529,32 @@ void uci_loop(void)
 
     while (fgets(line, sizeof(line), stdin) != NULL) {
 
-        if (strncmp(line, "uci", 3) == 0) {
+        const char *cmd = skip_ws(line);
+
+        if (cmd_is(cmd, "uci")) {
 
             printf("id name chess-ga\n");
             printf("id author unknown\n");
             printf("uciok\n");
             fflush(stdout);
 
-        } else if (strncmp(line, "isready", 7) == 0) {
+        } else if (cmd_is(cmd, "isready")) {
 
             printf("readyok\n");
             fflush(stdout);
 
-        } else if (strncmp(line, "ucinewgame", 10) == 0) {
+        } else if (cmd_is(cmd, "ucinewgame")) {
 
             board_init_startpos(&board);
+            tt_clear();
+            search_clear_history();
 
-        } else if (strncmp(line, "position", 8) == 0) {
+        } else if (cmd_is(cmd, "position")) {
 
             if (!handle_position(line))
                 fprintf(stderr, "invalid position command\n");
 
-        } else if (strncmp(line, "go", 2) == 0) {
+        } else if (cmd_is(cmd, "go")) {
 
             handle_go(line);
 
@@ -500,11 +566,11 @@ void uci_loop(void)
             if (quit_requested)
                 break;
 
-        } else if (strncmp(line, "quit", 4) == 0) {
+        } else if (cmd_is(cmd, "quit")) {
 
             break;
 
-        } else if (strncmp(line, "stop", 4) == 0) {
+        } else if (cmd_is(cmd, "stop")) {
 
             /*
              * Only reached when no search is running -- a "stop" sent

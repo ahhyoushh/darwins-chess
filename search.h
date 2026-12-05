@@ -7,6 +7,9 @@
 #include <stdbool.h>
 
 #define MAX_SEARCH_DEPTH 64
+#define MATE_SCORE       1000000
+#define MATE_THRESHOLD   (MATE_SCORE - MAX_SEARCH_DEPTH)
+#define MAX_GAME_HISTORY 1024
 
 /* Returned by a search_poll_fn so the search knows whether to keep going.
  * search.c has no idea what UCI is -- the caller (uci.c) decides what
@@ -50,5 +53,9 @@ Move search_best_move_timed(
 void search_reset_nodes(void);
 
 uint64_t search_get_nodes(void);
+
+void search_clear_history(void);
+
+void search_set_history(const uint64_t* hashes, int count);
 
 #endif

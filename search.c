@@ -10,14 +10,15 @@
 #include <stdlib.h>
 #include <time.h>
 
-#define INF        1000000000
-#define MATE_SCORE 1000000
+#define INF 1000000000
 
-
-static int quiescence(Board* b, int alpha, int beta);
+static int quiescence(Board* b, int alpha, int beta, int ply);
 static void prioritize_move(MoveList* moves, Move preferred);
 
 static uint64_t nodes_searched = 0;
+
+static uint64_t rep_stack[MAX_GAME_HISTORY + MAX_SEARCH_DEPTH + 2];
+static int      game_history_len = 0;
 
 /*
  * Time management / stop-polling state. search.c doesn't know it's
@@ -94,24 +95,71 @@ static int move_score(const Board* b, Move m) {
 }
 
 
+static int score_to_tt(int score, int ply) {
+    if (score >= MATE_THRESHOLD)
+        return score + ply;
+    if (score <= -MATE_THRESHOLD)
+        return score - ply;
+    return score;
+}
+
+static int score_from_tt(int score, int ply) {
+    if (score >= MATE_THRESHOLD)
+        return score - ply;
+    if (score <= -MATE_THRESHOLD)
+        return score + ply;
+    return score;
+}
+
+static bool is_repetition(const Board* b, int base, int ply) {
+    int cur = base + ply;
+    int min_idx = cur - b->halfmove_clock;
+    if (min_idx < 0)
+        min_idx = 0;
+
+    int game_hits = 0;
+    for (int i = cur - 2; i >= min_idx; i -= 2) {
+        if (rep_stack[i] == b->hash) {
+            if (i >= base)
+                return true;
+            game_hits++;
+            if (game_hits >= 2)
+                return true;
+        }
+    }
+    return false;
+}
+
+static bool is_tactical_move(const Board* b, Move m) {
+    return b->squares[m.to_row][m.to_col] != EMPTY ||
+           m.type == PROMO ||
+           m.type == EN_PASSANT;
+}
+
 static void order_moves(const Board* b, MoveList* moves) {
+    int scores[MAX_MOVES];
+
+    for (int i = 0; i < moves->count; i++)
+        scores[i] = move_score(b, moves->moves[i]);
+
     for (int i = 1; i < moves->count; i++) {
         Move key = moves->moves[i];
-        int key_score = move_score(b, key);
+        int key_score = scores[i];
 
         int j = i - 1;
 
-        while (j >= 0 &&
-               move_score(b, moves->moves[j]) < key_score) {
+        while (j >= 0 && scores[j] < key_score) {
             moves->moves[j + 1] = moves->moves[j];
+            scores[j + 1] = scores[j];
             j--;
         }
 
         moves->moves[j + 1] = key;
+        scores[j + 1] = key_score;
     }
 }
 
-int negamax(Board* b, int depth, int alpha, int beta) {
+static int negamax_node(Board* b, int depth, int alpha, int beta, int ply, int base) {
 
     nodes_searched++;
 
@@ -120,7 +168,11 @@ int negamax(Board* b, int depth, int alpha, int beta) {
     if (search_aborted)
         return 0;
 
-    int alpha_orig = alpha;
+    if (ply >= MAX_SEARCH_DEPTH)
+        return evaluate_for_side_to_move(b);
+
+    if (ply > 0 && is_repetition(b, base, ply))
+        return 0;
 
     bool has_tt_move = false;
     Move tt_move = (Move){0};
@@ -133,57 +185,65 @@ int negamax(Board* b, int depth, int alpha, int beta) {
         }
 
         if (tte->depth >= depth) {
+            int tt_score = score_from_tt(tte->score, ply);
+
             if (tte->flag == TT_EXACT) {
-                return tte->score;
+                return tt_score;
             } else if (tte->flag == TT_LOWERBOUND) {
-                if (tte->score > alpha) alpha = tte->score;
+                if (tt_score > alpha) alpha = tt_score;
             } else if (tte->flag == TT_UPPERBOUND) {
-                if (tte->score < beta) beta = tte->score;
+                if (tt_score < beta) beta = tt_score;
             }
             if (alpha >= beta) {
-                return tte->score;
+                return tt_score;
             }
         }
     }
 
+    if (depth <= 0)
+        return quiescence(b, alpha, beta, ply);
+
     MoveList moves;
     generate_legal_moves(b, &moves);
+
+    if (moves.count == 0) {
+        if (is_in_check(b, b->side_to_move))
+            return -MATE_SCORE + ply;
+
+        return 0; // STALEMATE
+    }
+
+    if (ply > 0 && b->halfmove_clock >= 100)
+        return 0;
+
     order_moves(b, &moves);
 
     if (has_tt_move)
         prioritize_move(&moves, tt_move);
 
-    if (moves.count == 0) {
-	    if (is_in_check(b, b->side_to_move))
-	        return -MATE_SCORE;
-
-	    return 0; // STALEMATE
-    }
-
-    if (depth == 0)
-	    return quiescence(b, alpha, beta);
-
+    int alpha_start = alpha;
     int best_score = -INF;
     Move best_move = moves.moves[0];
 
     for (int i = 0; i < moves.count; i++) {
-	
-	    Move m = moves.moves[i];
-	    Undo u;
 
-	    board_make_move(b, m, &u);
+        Move m = moves.moves[i];
+        Undo u;
 
-	    int score = -negamax(b, depth - 1, -beta, -alpha); // oou shi recursion
-	
-	    board_unmake_move(b,m, &u);
+        board_make_move(b, m, &u);
+        rep_stack[base + ply + 1] = b->hash;
 
-	    if (search_aborted)
-	        return 0; // partial result, ancestor discards it anyway
+        int score = -negamax_node(b, depth - 1, -beta, -alpha, ply + 1, base); // oou shi recursion
 
-	    if (score > best_score) {
-	        best_score = score;
+        board_unmake_move(b, m, &u);
+
+        if (search_aborted)
+            return 0; // partial result, ancestor discards it anyway
+
+        if (score > best_score) {
+            best_score = score;
             best_move = m;
-        };
+        }
         if (score > alpha)
             alpha = score;
 
@@ -192,15 +252,20 @@ int negamax(Board* b, int depth, int alpha, int beta) {
     }
 
     TTFlag flag;
-    if (best_score <= alpha_orig)
+    if (best_score <= alpha_start)
         flag = TT_UPPERBOUND;
     else if (best_score >= beta)
         flag = TT_LOWERBOUND;
     else
         flag = TT_EXACT;
 
-    tt_store(b->hash, depth, best_score,flag, best_move, true);
+    tt_store(b->hash, depth, score_to_tt(best_score, ply), flag, best_move, true);
     return best_score;
+}
+
+int negamax(Board* b, int depth, int alpha, int beta) {
+    rep_stack[0] = b->hash;
+    return negamax_node(b, depth, alpha, beta, 0, 0);
 }
 
 static bool same_move(Move a, Move b) {
@@ -232,9 +297,19 @@ static void prioritize_move(MoveList* moves, Move preferred) {
  */
 static int collect_pv(const Board* b, Move* pv, int max_len) {
     Board scratch = *b;
+    uint64_t seen[MAX_SEARCH_DEPTH];
     int len = 0;
 
+    if (max_len > MAX_SEARCH_DEPTH)
+        max_len = MAX_SEARCH_DEPTH;
+
     while (len < max_len) {
+        for (int i = 0; i < len; i++) {
+            if (seen[i] == scratch.hash)
+                return len;
+        }
+        seen[len] = scratch.hash;
+
         TTEntry* tte = tt_probe(scratch.hash);
 
         if (!tte || !tte->has_move)
@@ -272,14 +347,16 @@ static Move search_at_depth(
     bool* out_aborted
 ) {
     MoveList moves;
-    
+
     generate_legal_moves(b, &moves);
 
     *out_aborted = false;
 
     if (moves.count == 0) {
         Move no_move = {0};
-        if (out_score) *out_score = 0;
+        if (out_score) {
+            *out_score = is_in_check(b, b->side_to_move) ? -MATE_SCORE : 0;
+        }
         return no_move;
     }
 
@@ -294,6 +371,9 @@ static Move search_at_depth(
 
     Move best_move = moves.moves[0];
 
+    int base = game_history_len;
+    rep_stack[base] = b->hash;
+
     int alpha = -INF;
     int beta = INF;
 
@@ -302,10 +382,11 @@ static Move search_at_depth(
         Undo u;
 
         board_make_move(b, m, &u);
+        rep_stack[base + 1] = b->hash;
 
-        int score = -negamax(b, depth - 1, -beta, -alpha);
+        int score = -negamax_node(b, depth - 1, -beta, -alpha, 1, base);
 
-        board_unmake_move(b,m , &u);
+        board_unmake_move(b, m, &u);
 
         if (search_aborted) {
             *out_aborted = true;
@@ -317,6 +398,9 @@ static Move search_at_depth(
             best_move = m;
         }
     }
+
+    if (!*out_aborted)
+        tt_store(b->hash, depth, score_to_tt(alpha, 0), TT_EXACT, best_move, true);
 
     if (out_score)
         *out_score = alpha;
@@ -441,10 +525,38 @@ uint64_t search_get_nodes(void) {
     return nodes_searched;
 }
 
+void search_clear_history(void) {
+    game_history_len = 0;
+}
 
-static int quiescence(Board* b, int alpha, int beta) {
+void search_set_history(const uint64_t* hashes, int count) {
+    if (!hashes || count <= 0) {
+        game_history_len = 0;
+        return;
+    }
+
+    if (count > MAX_GAME_HISTORY) {
+        hashes += (count - MAX_GAME_HISTORY);
+        count = MAX_GAME_HISTORY;
+    }
+
+    for (int i = 0; i < count; i++)
+        rep_stack[i] = hashes[i];
+
+    game_history_len = count;
+}
+
+
+static int quiescence(Board* b, int alpha, int beta, int ply) {
+    nodes_searched++;
+
+    check_time_and_poll();
+
     if (search_aborted)
         return 0;
+
+    if (ply >= MAX_SEARCH_DEPTH)
+        return evaluate_for_side_to_move(b);
 
     bool in_check = is_in_check(b, b->side_to_move);
 
@@ -453,22 +565,29 @@ static int quiescence(Board* b, int alpha, int beta) {
         generate_legal_moves(b, &moves);
 
         if (moves.count == 0)
-            return -MATE_SCORE;
+            return -MATE_SCORE + ply;
+
+        order_moves(b, &moves);
 
         for (int i = 0; i < moves.count; i++) {
             Move m = moves.moves[i];
             Undo u;
 
-
-            board_make_move(b,m ,&u);
-            int score = -quiescence(b, -beta, -alpha);
+            board_make_move(b, m, &u);
+            int score = -quiescence(b, -beta, -alpha, ply + 1);
             board_unmake_move(b, m, &u);
+
+            if (search_aborted)
+                return 0;
 
             if (score >= beta) return beta;
             if (score > alpha) alpha = score;
         }
         return alpha;
     }
+
+    if (b->halfmove_clock >= 100)
+        return 0;
 
     int stand_pat = evaluate_for_side_to_move(b);
 
@@ -477,32 +596,35 @@ static int quiescence(Board* b, int alpha, int beta) {
 
     MoveList moves;
     generate_all_moves(b, &moves);
+
+    int tactical_count = 0;
+    for (int i = 0; i < moves.count; i++) {
+        if (is_tactical_move(b, moves.moves[i]))
+            moves.moves[tactical_count++] = moves.moves[i];
+    }
+    moves.count = tactical_count;
+
     order_moves(b, &moves);
 
     for (int i = 0; i < moves.count; i++) {
         Move m = moves.moves[i];
-
-        int captured = b->squares[m.to_row][m.to_col];
-        bool is_capture = (captured != EMPTY);
-        bool is_promotion = (m.type == PROMO);
-        bool is_en_passant = (m.type == EN_PASSANT);
-
-        if (!is_capture && !is_promotion && !is_en_passant)
-            continue;
-
         Undo u;
+
         board_make_move(b, m, &u);
 
         if (is_in_check(b, -b->side_to_move)) {
             board_unmake_move(b, m, &u);
             continue;
         }
-        int score = -quiescence(b, -beta, -alpha);
+
+        int score = -quiescence(b, -beta, -alpha, ply + 1);
         board_unmake_move(b, m, &u);
 
-        if (score >= beta) return beta;
-        if (score> alpha) alpha = score;
+        if (search_aborted)
+            return 0;
 
+        if (score >= beta) return beta;
+        if (score > alpha) alpha = score;
     }
     return alpha;
 }

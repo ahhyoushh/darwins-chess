@@ -26,6 +26,8 @@ typedef struct {
     int wk_row, wk_col;
     int bk_row, bk_col;
 
+    int halfmove_clock;
+
     uint64_t hash;
 } Board;
 
@@ -46,6 +48,8 @@ typedef struct {
     int wk_col;
     int bk_row;
     int bk_col;
+
+    int halfmove_clock;
 
     uint64_t hash;
 } Undo;

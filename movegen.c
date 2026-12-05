@@ -39,6 +39,9 @@ static const int king_offsets[8][2] = {
 
 
 static void add_move(MoveList* list, int fr, int fc, int tr, int tc, MoveType type, int promo) {
+    if (list->count >= MAX_MOVES)
+        return;
+
     Move m;
     m.from_row = fr;
     m.from_col = fc;

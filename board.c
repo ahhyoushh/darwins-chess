@@ -44,7 +44,7 @@
 
 static int piece_from_char(char c) {
     int val;
-    switch (tolower(c)) {
+    switch (tolower((unsigned char)c)) {
 	case 'p': val = PAWN; break;
 	case 'n': val = KNIGHT; break;
 	case 'b': val = BISHOP; break;
@@ -53,7 +53,7 @@ static int piece_from_char(char c) {
 	case 'q': val = QUEEN; break;
 	default: return 0;
     }
-    return isupper(c) ? val: -val;
+    return isupper((unsigned char)c) ? val: -val;
 }
 
 static char char_from_piece(int p) {
@@ -67,7 +67,7 @@ static char char_from_piece(int p) {
 	case QUEEN: c = 'q'; break;
 	default: return '.';
     }
-    return p > 0 ? toupper(c) : c;
+    return p > 0 ? toupper((unsigned char)c) : c;
 }
 
 static inline void hash_toggle_piece(Board* b, int piece, int sq) {
@@ -91,45 +91,77 @@ bool board_load_fen(Board* b, const char* fen) {
 
     int row = 7, col = 0;
     const char* p = fen;
+    bool has_wk = false;
+    bool has_bk = false;
 
     // 1. Place the peases
     while (*p && *p != ' ') {
         if (*p == '/') {
+            if (col != 8) return false;
             row--;
             col = 0;
         } else if (isdigit((unsigned char)*p)) {
-            col += (*p - '0');
+            int empty = *p - '0';
+            if (empty < 1 || empty > 8) return false;
+            col += empty;
+            if (col > 8) return false;
         } else {
             if (row < 0 || row > 7 || col < 0 || col > 7) return false;
             int piece = piece_from_char(*p);
+            if (piece == 0) return false;
             b->squares[row][col] = piece;
-            if (piece == KING)  { b->wk_row = row; b->wk_col = col; }
-            if (piece == -KING) { b->bk_row = row; b->bk_col = col; }
+            if (piece == KING)  { b->wk_row = row; b->wk_col = col; has_wk = true; }
+            if (piece == -KING) { b->bk_row = row; b->bk_col = col; has_bk = true; }
             col++;
         }
         p++;
     }
+    if (row != 0 || col != 8 || !has_wk || !has_bk) return false;
     if (*p == ' ') p++;
 
     // 2. Which side to move
+    if (*p != 'w' && *p != 'b') return false;
     b->side_to_move = (*p == 'w') ? WHITE : BLACK;
-    while (*p && *p != ' ') p++;
+    p++;
+    if (*p && *p != ' ') return false;
     if (*p == ' ') p++;
 
     // 3. castling rights
-    while (*p && *p != ' ') {
-        if (*p == 'K') b->castle_wk = true;
-        if (*p == 'Q') b->castle_wq = true;
-        if (*p == 'k') b->castle_bk = true;
-        if (*p == 'q') b->castle_bq = true;
+    if (*p == '-') {
         p++;
+    } else if (*p) {
+        while (*p && *p != ' ') {
+            if (*p == 'K') b->castle_wk = true;
+            else if (*p == 'Q') b->castle_wq = true;
+            else if (*p == 'k') b->castle_bk = true;
+            else if (*p == 'q') b->castle_bq = true;
+            else return false;
+            p++;
+        }
     }
     if (*p == ' ') p++;
 
     // 4. en passant target square
     if (*p && *p != '-') {
+        if (p[0] < 'a' || p[0] > 'h' || p[1] < '1' || p[1] > '8')
+            return false;
         b->ep_col = p[0] - 'a';
         b->ep_row = p[1] - '1';
+        p += 2;
+        if (*p && *p != ' ') return false;
+    } else if (*p == '-') {
+        p++;
+    }
+    if (*p == ' ') p++;
+
+    // 5. optional halfmove clock
+    if (isdigit((unsigned char)*p)) {
+        int hm = 0;
+        while (isdigit((unsigned char)*p)) {
+            if (hm < 10000) hm = hm * 10 + (*p - '0');
+            p++;
+        }
+        b->halfmove_clock = hm;
     }
 
     b->hash = 0;
@@ -145,8 +177,7 @@ bool board_load_fen(Board* b, const char* fen) {
     if (b->castle_wq) b->hash ^= zobrist_castle[1];
     if (b->castle_bk) b->hash^= zobrist_castle[2];
     if (b->castle_bq) b->hash ^= zobrist_castle[3];
-    if (b->ep_col >= 0) b->hash ^= zobrist_ep_file[b->ep_col];
-    //TODO: halfmove clock / fullmove number ignored for now
+    if (b->ep_row >= 0 && b->ep_col >= 0) b->hash ^= zobrist_ep_file[b->ep_col];
 
     return true;
 }
@@ -194,8 +225,15 @@ void board_make_move(Board* b, Move m, Undo* u) {
     u->bk_row = b->bk_row;
     u->bk_col = b->bk_col;
 
+    u->halfmove_clock = b->halfmove_clock;
+
     b->ep_row = -1;
     b->ep_col = -1;
+
+    if (abs(piece) == PAWN || captured != EMPTY || m.type == EN_PASSANT)
+        b->halfmove_clock = 0;
+    else
+        b->halfmove_clock++;
 
     u->hash = b->hash;
     if (b->castle_wk) b->hash ^= zobrist_castle[0];
@@ -505,6 +543,8 @@ void board_unmake_move(Board* b, Move m, const Undo* u) {
 
     b->bk_row = u->bk_row;
     b->bk_col = u->bk_col;
+
+    b->halfmove_clock = u->halfmove_clock;
 
     b->hash = u->hash;
 }
